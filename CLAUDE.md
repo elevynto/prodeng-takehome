@@ -38,7 +38,7 @@ just add-dep-frontend <package>  # Node
 
 **Backend:** `ruff` (lint + format) + `pyright` (strict mode). Run inside the container via `just check-backend` / `just fmt-backend`.
 
-**Frontend:** `biome` (lint + format). Run inside the container via `just check-frontend` / `just fmt-frontend`.
+**Frontend:** `biome` (lint + format). Run inside the container via `just check-frontend` / `just fmt-frontend`. Always use `just check-frontend` to identify violations first — running `just fmt-frontend` reformats every file at once, which on Windows converts all line endings (CRLF → LF) and creates spurious git diffs across the entire frontend. Only run `just fmt-frontend` when you intend to commit all affected files immediately.
 
 Type checking is strict on both sides — do not suppress errors with `# type: ignore` or `as any` without a comment explaining why.
 
