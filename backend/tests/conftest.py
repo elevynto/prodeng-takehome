@@ -25,6 +25,13 @@ async def db_engine():
 
 
 @pytest.fixture
+async def session(db_engine) -> AsyncGenerator[AsyncSession, None]:
+    factory = async_sessionmaker(db_engine, class_=AsyncSession, expire_on_commit=False)
+    async with factory() as s:
+        yield s
+
+
+@pytest.fixture
 async def client(db_engine) -> AsyncGenerator[AsyncClient, None]:
     session_factory = async_sessionmaker(db_engine, class_=AsyncSession, expire_on_commit=False)
 
