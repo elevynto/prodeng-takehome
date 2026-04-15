@@ -4,8 +4,8 @@
 
 | # | Slice | Requirement | Status |
 |---|-------|-------------|--------|
-| 1 | Backend test infrastructure | Req_1 | [current] |
-| 2 | Backend service unit tests | Req_1 | |
+| 1 | Backend test infrastructure | Req_1 | [completed] |
+| 2 | Backend service unit tests | Req_1 | [current] |
 | 3 | Backend route tests | Req_1 | |
 | 4 | Frontend test infrastructure | Req_1 | |
 | 5 | Frontend component unit tests | Req_1 | |
