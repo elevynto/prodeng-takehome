@@ -1,41 +1,35 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useDocumentContext } from "../contexts/DocumentContext";
 import * as api from "../lib/api";
 import type { Document } from "../types";
 
 export function useDocument(conversationId: string | null) {
-	const [document, setDocument] = useState<Document | null>(null);
+	const {
+		documents,
+		activeDocument,
+		activeDocumentId,
+		loading,
+		error: contextError,
+		addDocument,
+		removeDocument,
+		setActiveDocument,
+		refresh,
+	} = useDocumentContext();
+
 	const [uploading, setUploading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	const refresh = useCallback(async () => {
-		if (!conversationId) {
-			setDocument(null);
-			return;
-		}
-		try {
-			setError(null);
-			const detail = await api.fetchConversation(conversationId);
-			setDocument(detail.documents[0] ?? null);
-		} catch (err) {
-			setError(err instanceof Error ? err.message : "Failed to load document");
-		}
-	}, [conversationId]);
-
-	useEffect(() => {
-		refresh();
-	}, [refresh]);
+	const [uploadError, setUploadError] = useState<string | null>(null);
 
 	const upload = useCallback(
-		async (file: File) => {
+		async (file: File): Promise<Document | null> => {
 			if (!conversationId) return null;
 			try {
 				setUploading(true);
-				setError(null);
+				setUploadError(null);
 				const doc = await api.uploadDocument(conversationId, file);
-				setDocument(doc);
+				addDocument(doc);
 				return doc;
 			} catch (err) {
-				setError(
+				setUploadError(
 					err instanceof Error ? err.message : "Failed to upload document",
 				);
 				return null;
@@ -43,13 +37,19 @@ export function useDocument(conversationId: string | null) {
 				setUploading(false);
 			}
 		},
-		[conversationId],
+		[conversationId, addDocument],
 	);
 
 	return {
-		document,
+		documents,
+		activeDocument,
+		activeDocumentId,
+		loading,
 		uploading,
-		error,
+		error: uploadError ?? contextError,
+		addDocument,
+		removeDocument,
+		setActiveDocument,
 		upload,
 		refresh,
 	};
