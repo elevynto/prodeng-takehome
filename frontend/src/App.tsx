@@ -47,7 +47,7 @@ function AppShell({
 		send,
 	} = useMessages(selectedId);
 
-	const { documents, activeDocument, upload } = useDocument(selectedId);
+	const { documents, upload } = useDocument(selectedId);
 
 	const handleSend = useCallback(
 		async (content: string) => {
@@ -94,7 +94,7 @@ function AppShell({
 				onUpload={handleUpload}
 			/>
 
-			<DocumentViewer document={activeDocument} />
+			<DocumentViewer />
 		</div>
 	);
 }
