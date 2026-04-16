@@ -9,7 +9,7 @@ interface DocumentCardProps {
 
 export function DocumentCard({ document, onRemove }: DocumentCardProps) {
 	return (
-		<div className="group flex items-center gap-2 rounded-md border border-neutral-200 bg-white px-2 py-1.5 transition-colors hover:bg-neutral-50">
+		<div className="group flex flex-shrink-0 items-center gap-2 rounded-md border border-neutral-200 bg-white px-2 py-1.5 transition-colors hover:bg-neutral-50">
 			<Tooltip>
 				<TooltipTrigger asChild>
 					<div className="flex min-w-0 items-center gap-2">
@@ -33,7 +33,7 @@ export function DocumentCard({ document, onRemove }: DocumentCardProps) {
 						type="button"
 						onClick={onRemove}
 						aria-label={`Remove ${document.filename}`}
-						className="flex-shrink-0 rounded p-1 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-500 group-hover:text-neutral-500"
+						className="flex-shrink-0 rounded p-1 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-red-500"
 					>
 						<X className="h-3.5 w-3.5" />
 					</button>

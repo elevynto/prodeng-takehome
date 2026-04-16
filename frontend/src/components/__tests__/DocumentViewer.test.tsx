@@ -93,7 +93,6 @@ test("clicking a card switches the active document shown in the header", async (
 });
 
 test("hovering a card exposes the remove button which deletes the document", async () => {
-	const user = userEvent.setup();
 	renderViewer([makeDoc("d1", "lease-a.pdf"), makeDoc("d2", "lease-b.pdf")]);
 
 	const card = await screen.findByRole("button", { name: /lease-b\.pdf/i });

@@ -67,7 +67,7 @@ export function ChatInput({ onSend, onUpload, disabled }: ChatInputProps) {
 	return (
 		<div className="border-t border-neutral-200 bg-white p-3">
 			{documents.length > 0 && (
-				<div className="mb-2 flex gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-neutral-300 [&::-webkit-scrollbar-track]:bg-transparent">
+				<div className="mb-2 flex gap-2 overflow-x-auto py-1">
 					{documents.map((doc) => (
 						<DocumentCard
 							key={doc.id}

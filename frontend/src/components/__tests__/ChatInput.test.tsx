@@ -2,7 +2,10 @@ import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, vi } from "vitest";
-import { DocumentProvider } from "../../contexts/DocumentContext";
+import {
+	DocumentProvider,
+	MAX_DOCUMENTS,
+} from "../../contexts/DocumentContext";
 import * as api from "../../lib/api";
 import type { Document } from "../../types";
 import { ChatInput } from "../ChatInput";
@@ -140,10 +143,10 @@ test("clicking a card's remove button deletes that document via the API", async 
 	expect(api.deleteDocument).toHaveBeenCalledWith("d1");
 });
 
-test("at the 10-document cap the paperclip stays enabled but onUpload is gated", async () => {
+test("at the document cap the paperclip stays enabled but onUpload is gated", async () => {
 	const user = userEvent.setup();
 	const onUpload = vi.fn();
-	const seeded = Array.from({ length: 10 }, (_, i) =>
+	const seeded = Array.from({ length: MAX_DOCUMENTS }, (_, i) =>
 		makeDoc(`d${i}`, `seeded-${i}.pdf`),
 	);
 	const { container } = renderChatInput(

@@ -77,8 +77,8 @@ describe("multi-document flows", () => {
 		);
 	});
 
-	it("uploading an 11th document is blocked and surfaces the cap tooltip", () => {
-		cy.stubBackend({ preseedDocsForNewConv: 10 });
+	it("uploading another document at the cap is blocked", () => {
+		cy.stubBackend({ preseedDocsForNewConv: 20 });
 		cy.visit("/");
 		cy.createConversation();
 
@@ -86,7 +86,7 @@ describe("multi-document flows", () => {
 		cy.get('input[aria-label="Select PDF files"]').selectFile(
 			{
 				contents: Cypress.Buffer.from("%PDF-1.4 stub"),
-				fileName: "eleventh.pdf",
+				fileName: "past-cap.pdf",
 				mimeType: "application/pdf",
 			},
 			{ force: true },

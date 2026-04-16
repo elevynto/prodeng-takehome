@@ -22,6 +22,7 @@ export function useDocument(conversationId: string | null) {
 	const upload = useCallback(
 		async (file: File): Promise<Document | null> => {
 			if (!conversationId) return null;
+			if (documents.some((d) => d.filename === file.name)) return null;
 			try {
 				setUploading(true);
 				setUploadError(null);
@@ -37,7 +38,7 @@ export function useDocument(conversationId: string | null) {
 				setUploading(false);
 			}
 		},
-		[conversationId, addDocument],
+		[conversationId, addDocument, documents],
 	);
 
 	return {

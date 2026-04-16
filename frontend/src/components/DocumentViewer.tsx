@@ -5,7 +5,7 @@ import {
 	Loader2,
 	Trash2,
 } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Document as PDFDocument, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
@@ -36,6 +36,14 @@ export function DocumentViewer() {
 	const [dragging, setDragging] = useState(false);
 	const [hoveredId, setHoveredId] = useState<string | null>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the id is the trigger — resetting page state on document switch is the whole point
+	useEffect(() => {
+		setCurrentPage(1);
+		setNumPages(0);
+		setPdfLoading(true);
+		setPdfError(null);
+	}, [activeDocument?.id]);
 
 	const handleMouseDown = useCallback(
 		(e: React.MouseEvent) => {
@@ -158,7 +166,7 @@ export function DocumentViewer() {
 					style={{ width: COLUMN_WIDTH }}
 				>
 					<ScrollArea className="flex-1">
-						<div className="p-2">
+						<div className="py-2 pl-2 pr-3">
 							{documents.map((doc) => (
 								<Tooltip key={doc.id}>
 									<TooltipTrigger asChild>

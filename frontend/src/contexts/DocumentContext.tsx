@@ -10,7 +10,7 @@ import {
 import * as api from "../lib/api";
 import type { Document } from "../types";
 
-export const MAX_DOCUMENTS = 10;
+export const MAX_DOCUMENTS = 20;
 
 interface DocumentContextValue {
 	documents: Document[];
@@ -72,18 +72,24 @@ export function DocumentProvider({
 		setActiveDocumentId((prev) => prev ?? doc.id);
 	}, []);
 
-	const removeDocument = useCallback(async (id: string) => {
-		try {
-			await api.deleteDocument(id);
-		} catch (err) {
-			setError(
-				err instanceof Error ? err.message : "Failed to delete document",
+	const removeDocument = useCallback(
+		async (id: string) => {
+			try {
+				await api.deleteDocument(id);
+			} catch (err) {
+				setError(
+					err instanceof Error ? err.message : "Failed to delete document",
+				);
+				return;
+			}
+			const remaining = documents.filter((d) => d.id !== id);
+			setDocuments(remaining);
+			setActiveDocumentId((prev) =>
+				prev === id ? (remaining[0]?.id ?? null) : prev,
 			);
-			return;
-		}
-		setDocuments((prev) => prev.filter((d) => d.id !== id));
-		setActiveDocumentId((prev) => (prev === id ? null : prev));
-	}, []);
+		},
+		[documents],
+	);
 
 	const setActiveDocument = useCallback((id: string | null) => {
 		setActiveDocumentId(id);

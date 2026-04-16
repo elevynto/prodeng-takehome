@@ -100,7 +100,7 @@ test("addDocument silently ignores the 11th upload at the cap", async () => {
 	expect(screen.getByTestId("count").textContent).toBe(String(MAX_DOCUMENTS));
 });
 
-test("removeDocument calls the API and clears active when it matched", async () => {
+test("removeDocument calls the API and promotes the next doc to active", async () => {
 	const seeded = [makeDoc("doc-1"), makeDoc("doc-2")];
 	vi.mocked(api.fetchDocuments).mockResolvedValueOnce(seeded);
 
@@ -120,6 +120,27 @@ test("removeDocument calls the API and clears active when it matched", async () 
 
 	expect(api.deleteDocument).toHaveBeenCalledWith("doc-1");
 	expect(screen.getByTestId("count").textContent).toBe("1");
+	expect(screen.getByTestId("active").textContent).toBe("doc-2");
+});
+
+test("removeDocument clears active only when the last doc is removed", async () => {
+	const seeded = [makeDoc("doc-1")];
+	vi.mocked(api.fetchDocuments).mockResolvedValueOnce(seeded);
+
+	const user = userEvent.setup();
+	render(
+		<DocumentProvider conversationId="c1">
+			<Harness />
+		</DocumentProvider>,
+	);
+
+	await screen.findByText("doc-1.pdf");
+
+	await act(async () => {
+		await user.click(screen.getByRole("button", { name: "Remove doc-1.pdf" }));
+	});
+
+	expect(screen.getByTestId("count").textContent).toBe("0");
 	expect(screen.getByTestId("active").textContent).toBe("none");
 });
 
