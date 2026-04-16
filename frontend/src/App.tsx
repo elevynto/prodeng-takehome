@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { ChatSidebar } from "./components/ChatSidebar";
 import { ChatWindow } from "./components/ChatWindow";
 import { DocumentViewer } from "./components/DocumentViewer";
@@ -49,6 +49,9 @@ function AppShell({
 
 	const { documents, upload } = useDocument(selectedId);
 
+	const [jumpToPage, setJumpToPage] = useState<number | null>(null);
+	const handleJumpToPageConsumed = useCallback(() => setJumpToPage(null), []);
+
 	const handleSend = useCallback(
 		async (content: string) => {
 			await send(content);
@@ -92,9 +95,13 @@ function AppShell({
 				conversationId={selectedId}
 				onSend={handleSend}
 				onUpload={handleUpload}
+				onJumpToPage={setJumpToPage}
 			/>
 
-			<DocumentViewer />
+			<DocumentViewer
+				jumpToPage={jumpToPage}
+				onJumpToPageConsumed={handleJumpToPageConsumed}
+			/>
 		</div>
 	);
 }

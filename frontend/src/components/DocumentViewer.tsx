@@ -25,7 +25,15 @@ const MAX_WIDTH = 900;
 const DEFAULT_WIDTH = 560;
 const COLUMN_WIDTH = 160;
 
-export function DocumentViewer() {
+interface DocumentViewerProps {
+	jumpToPage?: number | null;
+	onJumpToPageConsumed?: () => void;
+}
+
+export function DocumentViewer({
+	jumpToPage,
+	onJumpToPageConsumed,
+}: DocumentViewerProps = {}) {
 	const { documents, activeDocument, setActiveDocument, removeDocument } =
 		useDocumentContext();
 	const [numPages, setNumPages] = useState<number>(0);
@@ -43,6 +51,13 @@ export function DocumentViewer() {
 		setPdfLoading(true);
 		setPdfError(null);
 	}, [activeDocument?.id]);
+
+	useEffect(() => {
+		if (jumpToPage && jumpToPage >= 1 && jumpToPage <= numPages) {
+			setCurrentPage(jumpToPage);
+			onJumpToPageConsumed?.();
+		}
+	}, [jumpToPage, numPages, onJumpToPageConsumed]);
 
 	const handleMouseDown = useCallback(
 		(e: React.MouseEvent) => {

@@ -3,12 +3,14 @@ import { Bot } from "lucide-react";
 import { Streamdown } from "streamdown";
 import "streamdown/styles.css";
 import type { Message } from "../types";
+import { SourcesPanel } from "./SourcesPanel";
 
 interface MessageBubbleProps {
 	message: Message;
+	onJumpToPage: (page: number) => void;
 }
 
-export function MessageBubble({ message }: MessageBubbleProps) {
+export function MessageBubble({ message, onJumpToPage }: MessageBubbleProps) {
 	if (message.role === "system") {
 		return (
 			<motion.div
@@ -54,12 +56,11 @@ export function MessageBubble({ message }: MessageBubbleProps) {
 				<div className="prose">
 					<Streamdown>{message.content}</Streamdown>
 				</div>
-				{message.sources_cited > 0 && (
-					<p className="mt-1.5 text-xs text-neutral-400">
-						{message.sources_cited} source
-						{message.sources_cited !== 1 ? "s" : ""} cited
-					</p>
-				)}
+				<SourcesPanel
+					citations={message.citations ?? []}
+					sources_cited={message.sources_cited}
+					onJumpToPage={onJumpToPage}
+				/>
 			</div>
 		</motion.div>
 	);

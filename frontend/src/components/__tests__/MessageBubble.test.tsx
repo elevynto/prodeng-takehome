@@ -34,6 +34,7 @@ test("user message renders content", () => {
 				role: "user",
 				content: "Is there an indemnity clause?",
 			})}
+			onJumpToPage={vi.fn()}
 		/>,
 	);
 	expect(screen.getByText("Is there an indemnity clause?")).toBeInTheDocument();
@@ -47,12 +48,13 @@ test("assistant message shows sources cited count when greater than zero", () =>
 				content: "See page 1.",
 				sources_cited: 2,
 			})}
+			onJumpToPage={vi.fn()}
 		/>,
 	);
 	expect(screen.getByText(/2 sources cited/i)).toBeInTheDocument();
 });
 
-test("assistant message does not show sources cited when count is zero", () => {
+test("assistant message with no sources shows the verify-independently alert", () => {
 	render(
 		<MessageBubble
 			message={makeMessage({
@@ -60,9 +62,13 @@ test("assistant message does not show sources cited when count is zero", () => {
 				content: "No references found.",
 				sources_cited: 0,
 			})}
+			onJumpToPage={vi.fn()}
 		/>,
 	);
-	expect(screen.queryByText(/sources cited/i)).not.toBeInTheDocument();
+	const alert = screen.getByRole("alert");
+	expect(alert).toHaveTextContent(
+		/No document references found — verify this answer independently/i,
+	);
 });
 
 test("system message renders its content", () => {
@@ -72,6 +78,7 @@ test("system message renders its content", () => {
 				role: "system",
 				content: "Document uploaded successfully.",
 			})}
+			onJumpToPage={vi.fn()}
 		/>,
 	);
 	expect(

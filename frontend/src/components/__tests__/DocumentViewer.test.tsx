@@ -18,7 +18,7 @@ vi.mock("react-pdf", () => ({
 		children?: ReactNode;
 		onLoadSuccess?: (args: { numPages: number }) => void;
 	}) => {
-		onLoadSuccess?.({ numPages: 1 });
+		onLoadSuccess?.({ numPages: 5 });
 		return <div data-testid="pdf-doc">{children}</div>;
 	},
 	Page: ({ pageNumber }: { pageNumber: number }) => (
@@ -40,12 +40,15 @@ function makeDoc(id: string, filename: string): Document {
 	};
 }
 
-function renderViewer(seededDocs: Document[]) {
+function renderViewer(
+	seededDocs: Document[],
+	props: { jumpToPage?: number | null; onJumpToPageConsumed?: () => void } = {},
+) {
 	vi.mocked(api.fetchDocuments).mockResolvedValueOnce(seededDocs);
 	return render(
 		<TooltipProvider>
 			<DocumentProvider conversationId="c1">
-				<DocumentViewer />
+				<DocumentViewer {...props} />
 			</DocumentProvider>
 		</TooltipProvider>,
 	);
@@ -107,4 +110,40 @@ test("hovering a card exposes the remove button which deletes the document", asy
 	await waitFor(() => {
 		expect(api.deleteDocument).toHaveBeenCalledWith("d2");
 	});
+});
+
+test("jumpToPage prop navigates the viewer to that page and calls onJumpToPageConsumed", async () => {
+	const onJumpToPageConsumed = vi.fn();
+	vi.mocked(api.fetchDocuments).mockResolvedValueOnce([
+		makeDoc("d1", "lease.pdf"),
+	]);
+	const { rerender } = render(
+		<TooltipProvider>
+			<DocumentProvider conversationId="c1">
+				<DocumentViewer
+					jumpToPage={null}
+					onJumpToPageConsumed={onJumpToPageConsumed}
+				/>
+			</DocumentProvider>
+		</TooltipProvider>,
+	);
+
+	// Wait for the document to load so numPages is populated.
+	await screen.findByText("Page 1 of 5");
+
+	rerender(
+		<TooltipProvider>
+			<DocumentProvider conversationId="c1">
+				<DocumentViewer
+					jumpToPage={3}
+					onJumpToPageConsumed={onJumpToPageConsumed}
+				/>
+			</DocumentProvider>
+		</TooltipProvider>,
+	);
+
+	await waitFor(() => {
+		expect(screen.getByText("Page 3 of 5")).toBeInTheDocument();
+	});
+	expect(onJumpToPageConsumed).toHaveBeenCalled();
 });
