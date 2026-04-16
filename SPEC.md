@@ -22,8 +22,8 @@ The **Bridge shim** column lists any temporary forward-compat edits needed to ke
 | 14 | Citation extraction function | Req_3 | | [completed] |
 | 15 | Citations model + migration | Req_3 | | [completed] |
 | 16 | Messages router citation wiring | Req_3 | | [completed] |
-| 17 | SourcesPanel component | Req_3 | | [current] |
-| 18 | Citation frontend wiring | Req_3 | | |
+| 17 | SourcesPanel component | Req_3 | | [completed] |
+| 18 | Citation frontend wiring | Req_3 | | [current] |
 | 19 | Citation tests | Req_3 | | |
 | 20 | Backend refactor + optimise | Req_4 | | |
 | 21 | Frontend refactor + optimise | Req_4 | | |

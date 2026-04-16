@@ -6,12 +6,19 @@ export interface Conversation {
 	has_document: boolean;
 }
 
+export interface Citation {
+	reference: string;
+	page_number: number;
+	snippet: string;
+}
+
 export interface Message {
 	id: string;
 	conversation_id: string;
 	role: "user" | "assistant" | "system";
 	content: string;
 	sources_cited: number;
+	citations?: Citation[];
 	created_at: string;
 }
 
