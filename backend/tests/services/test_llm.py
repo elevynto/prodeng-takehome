@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from takehome.services.llm import chat_with_document, count_sources_cited, generate_title
+from takehome.services.llm import (
+    chat_with_document,
+    count_sources_cited,
+    extract_citation_snippets,
+    generate_title,
+)
 
 
 # ── count_sources_cited ────────────────────────────────────────────────────────
@@ -150,3 +155,58 @@ async def test_chat_with_document_no_document_branch(monkeypatch):
     assert "No document" in captured[0]
     assert "<document" not in captured[0]
     assert chunks == ["no doc reply"]
+
+
+# ── extract_citation_snippets ──────────────────────────────────────────────────
+
+
+_SAMPLE_DOC = (
+    "--- Page 1 ---\n"
+    "Preliminary matters and definitions of the lease agreement between parties.\n"
+    "\n"
+    "--- Page 3 ---\n"
+    "The lease term is five years commencing on the effective date, with an option to renew for a further two years.\n"
+    "\n"
+    "--- Page 7 ---\n"
+    "Indemnity provisions: the tenant shall indemnify the landlord against all claims arising out of the tenant's use.\n"
+)
+
+
+def test_extract_citation_snippets_returns_one_dict_per_referenced_page():
+    response = "See page 3 for the term and page 7 for the indemnity clause."
+    citations = extract_citation_snippets(response, _SAMPLE_DOC)
+
+    assert len(citations) == 2
+    assert citations[0]["reference"] == "page 3"
+    assert citations[0]["page_number"] == 3
+    assert "lease term is five years" in citations[0]["snippet"]
+    assert citations[1]["reference"] == "page 7"
+    assert citations[1]["page_number"] == 7
+    assert "Indemnity provisions" in citations[1]["snippet"]
+
+
+def test_extract_citation_snippets_deduplicates_repeated_pages():
+    response = "Per page 3, the term is five years. See also page 3 regarding renewal."
+    citations = extract_citation_snippets(response, _SAMPLE_DOC)
+
+    assert len(citations) == 1
+    assert citations[0]["page_number"] == 3
+
+
+def test_extract_citation_snippets_no_references_returns_empty_list():
+    response = "The document does not specify that."
+    assert extract_citation_snippets(response, _SAMPLE_DOC) == []
+
+
+def test_extract_citation_snippets_skips_page_without_marker():
+    # page 3 exists, page 99 does not — only page 3 is returned.
+    response = "See page 3 and also page 99."
+    citations = extract_citation_snippets(response, _SAMPLE_DOC)
+
+    assert len(citations) == 1
+    assert citations[0]["page_number"] == 3
+
+
+def test_extract_citation_snippets_none_document_text_returns_empty_list():
+    response = "See page 3 for the term."
+    assert extract_citation_snippets(response, None) == []

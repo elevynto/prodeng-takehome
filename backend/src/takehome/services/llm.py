@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import AsyncIterator
+from typing import Any
 
 from pydantic_ai import Agent
 
@@ -97,3 +98,41 @@ def count_sources_cited(response: str) -> int:
     for pattern in patterns:
         count += len(re.findall(pattern, response, re.IGNORECASE))
     return count
+
+
+_SNIPPET_LENGTH = 250
+
+
+def extract_citation_snippets(
+    response: str, document_text: str | None
+) -> list[dict[str, Any]]:
+    """Extract a snippet for each unique `page N` reference in the response.
+
+    For each unique page number cited, finds the `--- Page N ---\\n` marker in
+    document_text and takes the first ~250 characters that follow as the snippet.
+    Pages without a matching marker are skipped. Returns an empty list when
+    document_text is None or empty.
+    """
+    if not document_text:
+        return []
+    citations: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    for match in re.finditer(r"page\s+(\d+)", response, re.IGNORECASE):
+        page_number = int(match.group(1))
+        if page_number in seen:
+            continue
+        marker = f"--- Page {page_number} ---\n"
+        idx = document_text.find(marker)
+        if idx == -1:
+            continue
+        snippet_start = idx + len(marker)
+        snippet = document_text[snippet_start : snippet_start + _SNIPPET_LENGTH]
+        seen.add(page_number)
+        citations.append(
+            {
+                "reference": f"page {page_number}",
+                "page_number": page_number,
+                "snippet": snippet,
+            }
+        )
+    return citations
