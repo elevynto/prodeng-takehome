@@ -144,3 +144,91 @@ async def test_list_messages_returns_persisted_messages_with_correct_sources_cit
     assistant_msg = next(m for m in messages if m["role"] == "assistant")
     # "page 4" → sources_cited == 1
     assert assistant_msg["sources_cited"] == 1
+
+
+async def test_send_message_persists_citations_and_exposes_them_in_message_event_and_get(
+    client: AsyncClient, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    async def _mock_chat(
+        user_message: str,
+        document_texts: list[tuple[str, str]] | None,
+        conversation_history: list[dict[str, str]],
+    ) -> AsyncIterator[str]:
+        yield "Per page 2, the lease term is five years."
+
+    async def _mock_title(user_message: str) -> str:
+        return "Lease"
+
+    monkeypatch.setattr("takehome.web.routers.messages.chat_with_document", _mock_chat)
+    monkeypatch.setattr("takehome.web.routers.messages.generate_title", _mock_title)
+
+    conv_resp = await client.post("/api/conversations")
+    conv_id = conv_resp.json()["id"]
+
+    fake_pages = [
+        "Preliminary matters and definitions.",
+        "The lease term is five years commencing on the effective date.",
+    ]
+    with patch("fitz.open", return_value=FakeFitzDoc(fake_pages)):
+        await client.post(
+            f"/api/conversations/{conv_id}/documents",
+            files={"file": ("lease.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+
+    msg_resp = await client.post(
+        f"/api/conversations/{conv_id}/messages",
+        json={"content": "What is the lease term?"},
+    )
+
+    events = parse_sse_events(msg_resp.text)
+    message_event = next(e for e in events if e["type"] == "message")
+    citations = message_event["message"]["citations"]
+    assert len(citations) == 1
+    assert citations[0]["page_number"] == 2
+    assert citations[0]["reference"] == "page 2"
+    assert "lease term is five years" in citations[0]["snippet"]
+
+    get_resp = await client.get(f"/api/conversations/{conv_id}/messages")
+    assistant = next(m for m in get_resp.json() if m["role"] == "assistant")
+    assert len(assistant["citations"]) == 1
+    assert assistant["citations"][0]["page_number"] == 2
+    assert "lease term is five years" in assistant["citations"][0]["snippet"]
+
+
+async def test_send_message_with_no_page_refs_emits_empty_citations(
+    client: AsyncClient, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    async def _mock_chat(
+        user_message: str,
+        document_texts: list[tuple[str, str]] | None,
+        conversation_history: list[dict[str, str]],
+    ) -> AsyncIterator[str]:
+        yield "See section 3 for context."
+
+    async def _mock_title(user_message: str) -> str:
+        return "Context"
+
+    monkeypatch.setattr("takehome.web.routers.messages.chat_with_document", _mock_chat)
+    monkeypatch.setattr("takehome.web.routers.messages.generate_title", _mock_title)
+
+    conv_resp = await client.post("/api/conversations")
+    conv_id = conv_resp.json()["id"]
+
+    with patch("fitz.open", return_value=FakeFitzDoc(["Some content."])):
+        await client.post(
+            f"/api/conversations/{conv_id}/documents",
+            files={"file": ("doc.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+
+    msg_resp = await client.post(
+        f"/api/conversations/{conv_id}/messages",
+        json={"content": "Anything?"},
+    )
+
+    events = parse_sse_events(msg_resp.text)
+    message_event = next(e for e in events if e["type"] == "message")
+    assert message_event["message"]["citations"] == []

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator
 from datetime import datetime
+from typing import Any
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException
@@ -15,7 +16,12 @@ from takehome.db.models import Message
 from takehome.db.session import get_session
 from takehome.services.conversation import get_conversation, update_conversation
 from takehome.services.document import list_documents_for_conversation
-from takehome.services.llm import chat_with_document, count_sources_cited, generate_title
+from takehome.services.llm import (
+    chat_with_document,
+    count_sources_cited,
+    extract_citation_snippets,
+    generate_title,
+)
 
 logger = structlog.get_logger()
 
@@ -33,6 +39,7 @@ class MessageOut(BaseModel):
     role: str
     content: str
     sources_cited: int
+    citations: list[dict[str, Any]] = []
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -76,6 +83,7 @@ async def list_messages(
             role=m.role,
             content=m.content,
             sources_cited=m.sources_cited,
+            citations=json.loads(m.citations_json) if m.citations_json else [],
             created_at=m.created_at,
         )
         for m in messages
@@ -170,6 +178,11 @@ async def send_message(
         # Count sources cited in the full response
         sources = count_sources_cited(full_response)
 
+        # Concatenate all document texts so citation extraction can find
+        # `--- Page N ---` markers across every document attached.
+        concatenated_doc_text = "\n\n".join(text for _, text in document_texts)
+        citations = extract_citation_snippets(full_response, concatenated_doc_text)
+
         # Save the assistant message to the database.
         # We need a fresh session since the outer one may have been closed.
         from takehome.db.session import async_session as session_factory
@@ -180,6 +193,7 @@ async def send_message(
                 role="assistant",
                 content=full_response,
                 sources_cited=sources,
+                citations_json=json.dumps(citations),
             )
             save_session.add(assistant_message)
             await save_session.commit()
@@ -211,6 +225,7 @@ async def send_message(
                         "role": assistant_message.role,
                         "content": assistant_message.content,
                         "sources_cited": assistant_message.sources_cited,
+                        "citations": citations,
                         "created_at": assistant_message.created_at.isoformat(),
                     },
                 }
