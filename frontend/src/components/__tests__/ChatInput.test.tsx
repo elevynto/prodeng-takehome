@@ -89,12 +89,12 @@ test("Shift+Enter does not submit", async () => {
 });
 
 test("file input is present, accepts only PDF files, and allows multiple selection", () => {
-	const { container } = renderChatInput({
+	renderChatInput({
 		onSend: vi.fn(),
 		onUpload: vi.fn(),
 		disabled: false,
 	});
-	const fileInput = container.querySelector('input[type="file"]');
+	const fileInput = screen.getByLabelText("Select PDF files");
 	expect(fileInput).toBeInTheDocument();
 	expect(fileInput).toHaveAttribute("accept", ".pdf");
 	expect(fileInput).toHaveAttribute("multiple");
@@ -149,10 +149,7 @@ test("at the document cap the paperclip stays enabled but onUpload is gated", as
 	const seeded = Array.from({ length: MAX_DOCUMENTS }, (_, i) =>
 		makeDoc(`d${i}`, `seeded-${i}.pdf`),
 	);
-	const { container } = renderChatInput(
-		{ onSend: vi.fn(), onUpload, disabled: false },
-		seeded,
-	);
+	renderChatInput({ onSend: vi.fn(), onUpload, disabled: false }, seeded);
 
 	await screen.findByRole("button", { name: "Remove seeded-0.pdf" });
 
@@ -161,8 +158,8 @@ test("at the document cap the paperclip stays enabled but onUpload is gated", as
 	expect(paperclip).toBeEnabled();
 
 	// Selecting a file at cap must not invoke onUpload.
-	const fileInput = container.querySelector(
-		'input[type="file"]',
+	const fileInput = screen.getByLabelText(
+		"Select PDF files",
 	) as HTMLInputElement;
 	const eleventh = new File(["dummy"], "eleventh.pdf", {
 		type: "application/pdf",

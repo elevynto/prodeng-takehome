@@ -63,7 +63,7 @@ async def upload_document(
         pages: list[str] = []
         for page_num in range(page_count):
             page = doc[page_num]
-            raw = page.get_text()  # type: ignore[union-attr]
+            raw = page.get_text()  # type: ignore[union-attr]  # because pymupdf ships no stubs and pyright can't resolve get_text
             text = raw if isinstance(raw, str) else ""
             if text.strip():
                 pages.append(f"--- Page {page_num + 1} ---\n{text}")

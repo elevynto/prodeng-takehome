@@ -161,7 +161,8 @@ export function DocumentViewer() {
 				</div>
 
 				<div
-					className="flex w-40 flex-shrink-0 flex-col border-l border-neutral-100"
+					data-testid="document-viewer-sidebar"
+					className="flex flex-shrink-0 flex-col border-l border-neutral-100"
 					style={{ width: COLUMN_WIDTH }}
 				>
 					<ScrollArea className="flex-1">

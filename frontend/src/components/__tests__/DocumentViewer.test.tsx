@@ -85,11 +85,9 @@ test("clicking a card switches the active document shown in the header", async (
 
 	await user.click(screen.getByRole("button", { name: /lease-b\.pdf/i }));
 
-	// The header filename (truncate + font-medium) should now read lease-b.pdf.
-	// Two elements render lease-b.pdf text: the sidebar card button and the header.
-	// Assert the header specifically by its unique classes.
-	const headers = screen.getAllByText("lease-b.pdf");
-	expect(headers.length).toBeGreaterThanOrEqual(2);
+	expect(screen.getByTestId("viewer-header-filename")).toHaveTextContent(
+		"lease-b.pdf",
+	);
 });
 
 test("hovering a card exposes the remove button which deletes the document", async () => {

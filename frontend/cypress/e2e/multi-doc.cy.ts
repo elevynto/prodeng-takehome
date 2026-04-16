@@ -35,9 +35,9 @@ describe("multi-document flows", () => {
 		cy.uploadDocument();
 		uploadViaPaperclip("second.pdf");
 
-		// The strip's × button is always mounted; the viewer's × only mounts on hover.
-		// Target the strip by picking the first occurrence in DOM order.
-		cy.get('[aria-label="Remove sample.pdf"]').first().click();
+		cy.get('[data-testid="chat-input-document-strip"]').within(() => {
+			cy.get('[aria-label="Remove sample.pdf"]').click();
+		});
 		cy.wait("@deleteDocument");
 
 		cy.get('[aria-label="Remove sample.pdf"]').should("not.exist");
@@ -52,10 +52,10 @@ describe("multi-document flows", () => {
 		cy.uploadDocument();
 		uploadViaPaperclip("doc-via-viewer.pdf");
 
-		// The viewer card's × button mounts only on hover. Scope to the viewer
-		// column button-card by hovering its body first.
-		cy.contains("button", "doc-via-viewer.pdf").trigger("mouseover");
-		cy.get('[aria-label="Remove doc-via-viewer.pdf"]').last().click({ force: true });
+		cy.get('[data-testid="document-viewer-sidebar"]').within(() => {
+			cy.contains("button", "doc-via-viewer.pdf").trigger("mouseover");
+			cy.get('[aria-label="Remove doc-via-viewer.pdf"]').click({ force: true });
+		});
 		cy.wait("@deleteDocument");
 
 		cy.get('[aria-label="Remove doc-via-viewer.pdf"]').should("not.exist");

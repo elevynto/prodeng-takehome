@@ -79,7 +79,7 @@ test("addDocument appends and sets first as active", async () => {
 	expect(screen.getByTestId("active").textContent).toBe("doc-1");
 });
 
-test("addDocument silently ignores the 11th upload at the cap", async () => {
+test("addDocument silently ignores uploads past the cap", async () => {
 	const initial = Array.from({ length: MAX_DOCUMENTS }, (_, i) =>
 		makeDoc(`seed-${i}`),
 	);
