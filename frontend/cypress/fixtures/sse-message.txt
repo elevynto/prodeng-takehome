@@ -1,0 +1,8 @@
+data: {"type":"delta","delta":"Based on page 2, "}
+
+data: {"type":"delta","delta":"the lease term is five years."}
+
+data: {"type":"message","message":{"id":"assistant-stub","conversation_id":"11111111-1111-1111-1111-111111111111","role":"assistant","content":"Based on page 2, the lease term is five years.","sources_cited":1,"created_at":"2026-04-16T12:00:00Z"}}
+
+data: [DONE]
+

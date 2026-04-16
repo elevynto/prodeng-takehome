@@ -95,6 +95,14 @@ check-frontend:
 fmt-frontend:
     docker compose exec frontend npm run fmt
 
+# Run Cypress e2e tests headless
+cy:
+    docker compose run --rm cypress
+
+# Open Cypress in interactive mode (requires X11 forwarding on host)
+cy-open:
+    docker compose run --rm --entrypoint "cypress open --project /e2e" cypress
+
 # =============================================================================
 # Utilities
 # =============================================================================

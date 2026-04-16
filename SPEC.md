@@ -9,8 +9,8 @@
 | 3 | Backend route tests | Req_1 | [completed] |
 | 4 | Frontend test infrastructure | Req_1 | [completed] |
 | 5 | Frontend component unit tests | Req_1 | [completed] |
-| 6 | Cypress e2e baseline | Req_1 | [current] |
-| 7 | Multi-doc backend model + migration | Req_2 | |
+| 6 | Cypress e2e baseline | Req_1 | [completed] |
+| 7 | Multi-doc backend model + migration | Req_2 | [current] |
 | 8 | Multi-doc LLM service | Req_2 | |
 | 9 | Multi-doc types + API layer | Req_2 | |
 | 10 | Document state context | Req_2 | |
@@ -211,9 +211,9 @@ Intercept Anthropic via `cy.intercept` returning a canned SSE fixture — tests 
 
 **Verification**
 ```bash
-docker compose exec frontend npm run cy:run
+just cy   # docker compose run --rm cypress
 ```
-All specs green in headless mode.
+All specs green in headless mode. Cypress runs in its own compose service (`cypress/included` image) so the frontend dev container stays lean; the service is gated behind a `test` profile and does not start with `just dev`.
 
 ---
 

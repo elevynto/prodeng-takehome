@@ -52,5 +52,19 @@ services:
     depends_on:
       - backend
 
+  cypress:
+    image: cypress/included:14.0.0
+    working_dir: /e2e
+    entrypoint: ["cypress", "run"]
+    environment:
+      CYPRESS_BASE_URL: http://frontend:5173
+      NODE_PATH: /usr/local/lib/node_modules
+    volumes:
+      - ./frontend/cypress:/e2e/cypress
+      - ./frontend/cypress.config.ts:/e2e/cypress.config.ts
+    depends_on:
+      - frontend
+    profiles: ["test"]
+
 volumes:
   pgdata:
