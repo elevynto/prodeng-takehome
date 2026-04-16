@@ -107,7 +107,10 @@ describe("citations", () => {
 		cy.contains(/No document references found/i).should("be.visible");
 	});
 
-	it("falls back to a plain count when a legacy message has no citations field", () => {
+	it("shows the amber alert when an assistant message has no citations field", () => {
+		// A legacy row or any response with no citations — regardless of the
+		// (now display-inert) sources_cited count — renders the verify-
+		// independently warning, not an inert plain-text count.
 		const legacyMessage = {
 			id: "legacy-msg",
 			conversation_id: SAMPLE_CONVERSATION_ID,
@@ -124,8 +127,7 @@ describe("citations", () => {
 		cy.createConversation();
 		cy.wait("@listMessagesLegacy");
 
-		cy.contains("2 sources cited").should("be.visible");
-		// Amber alert must not appear for sources_cited > 0.
-		cy.contains(/No document references found/i).should("not.exist");
+		cy.contains(/No document references found/i).should("be.visible");
+		cy.contains(/2 sources cited/i).should("not.exist");
 	});
 });

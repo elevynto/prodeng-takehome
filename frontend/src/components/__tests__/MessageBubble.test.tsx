@@ -40,18 +40,24 @@ test("user message renders content", () => {
 	expect(screen.getByText("Is there an indemnity clause?")).toBeInTheDocument();
 });
 
-test("assistant message shows sources cited count when greater than zero", () => {
+test("assistant message shows the citation toggle when citations are present", () => {
 	render(
 		<MessageBubble
 			message={makeMessage({
 				role: "assistant",
 				content: "See page 1.",
 				sources_cited: 2,
+				citations: [
+					{ reference: "page 1", page_number: 1, snippet: "Clause one." },
+					{ reference: "page 3", page_number: 3, snippet: "Clause three." },
+				],
 			})}
 			onJumpToPage={vi.fn()}
 		/>,
 	);
-	expect(screen.getByText(/2 sources cited/i)).toBeInTheDocument();
+	expect(
+		screen.getByRole("button", { name: /2 sources cited/i }),
+	).toBeInTheDocument();
 });
 
 test("assistant message with no sources shows the verify-independently alert", () => {

@@ -43,7 +43,9 @@ describe("conversation happy path", () => {
 		cy.wait("@sendMessage");
 
 		cy.contains(/the lease term is five years/i).should("be.visible");
-		cy.contains(/1 source cited/i).should("be.visible");
+		// The fixture's canned message has no citations; SourcesPanel renders
+		// the verify-independently alert in that case.
+		cy.contains(/No document references found/i).should("be.visible");
 	});
 
 	it("removes the document viewer after deleting the conversation", () => {

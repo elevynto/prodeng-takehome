@@ -2,6 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../lib/api";
 import type { Message } from "../types";
 
+// Strip `[cite:N]` markers from streaming chunks so users never see them.
+// The backend also strips them before persisting — this is the streaming path.
+const CITATION_MARKER_RE = /\s*\[cite:\d+\]/g;
+function stripCitationMarkers(text: string): string {
+	return text.replace(CITATION_MARKER_RE, "");
+}
+
 export function useMessages(conversationId: string | null) {
 	const [messages, setMessages] = useState<Message[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -92,10 +99,10 @@ export function useMessages(conversationId: string | null) {
 
 							if (parsed.type === "delta" && parsed.delta) {
 								accumulated += parsed.delta;
-								setStreamingContent(accumulated);
+								setStreamingContent(stripCitationMarkers(accumulated));
 							} else if (parsed.type === "content" && parsed.content) {
 								accumulated += parsed.content;
-								setStreamingContent(accumulated);
+								setStreamingContent(stripCitationMarkers(accumulated));
 							} else if (parsed.type === "message" && parsed.message) {
 								// Final message from server
 								setMessages((prev) => [...prev, parsed.message as Message]);
@@ -103,7 +110,7 @@ export function useMessages(conversationId: string | null) {
 							} else if (parsed.content && !parsed.type) {
 								// Fallback: plain content field
 								accumulated += parsed.content;
-								setStreamingContent(accumulated);
+								setStreamingContent(stripCitationMarkers(accumulated));
 							}
 						} catch {
 							// Skip invalid JSON lines

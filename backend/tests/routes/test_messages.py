@@ -139,7 +139,7 @@ async def test_send_message_persists_citations_and_exposes_them_in_message_event
         document_texts: list[tuple[str, str]] | None,
         conversation_history: list[dict[str, str]],
     ) -> AsyncIterator[str]:
-        yield "Per page 2, the lease term is five years."
+        yield "The lease term is five years [cite:2]."
 
     async def _mock_title(user_message: str) -> str:
         return "Lease"
@@ -227,7 +227,7 @@ async def test_send_message_resolves_citation_against_a_second_document(
         document_texts: list[tuple[str, str]] | None,
         conversation_history: list[dict[str, str]],
     ) -> AsyncIterator[str]:
-        yield "Per page 3, the renewal option runs for two years."
+        yield "The renewal option runs for two years [cite:3]."
 
     async def _mock_title(user_message: str) -> str:
         return "Renewal"

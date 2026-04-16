@@ -58,7 +58,6 @@ export function MessageBubble({ message, onJumpToPage }: MessageBubbleProps) {
 				</div>
 				<SourcesPanel
 					citations={message.citations ?? []}
-					sources_cited={message.sources_cited}
 					onJumpToPage={onJumpToPage}
 				/>
 			</div>

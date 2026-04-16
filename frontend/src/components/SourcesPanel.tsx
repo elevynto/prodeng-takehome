@@ -4,18 +4,13 @@ import type { Citation } from "../types";
 
 interface SourcesPanelProps {
 	citations: Citation[];
-	sources_cited: number;
 	onJumpToPage: (page: number) => void;
 }
 
-export function SourcesPanel({
-	citations,
-	sources_cited,
-	onJumpToPage,
-}: SourcesPanelProps) {
+export function SourcesPanel({ citations, onJumpToPage }: SourcesPanelProps) {
 	const [expanded, setExpanded] = useState(false);
 
-	if (sources_cited === 0) {
+	if (citations.length === 0) {
 		return (
 			<div
 				role="alert"
@@ -32,11 +27,7 @@ export function SourcesPanel({
 		);
 	}
 
-	const label = `${sources_cited} source${sources_cited !== 1 ? "s" : ""} cited`;
-
-	if (citations.length === 0) {
-		return <p className="mt-1.5 text-xs text-neutral-400">{label}</p>;
-	}
+	const label = `${citations.length} source${citations.length !== 1 ? "s" : ""} cited`;
 
 	return (
 		<div className="mt-1.5">

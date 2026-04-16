@@ -21,6 +21,7 @@ from takehome.services.llm import (
     count_sources_cited,
     extract_citation_snippets,
     generate_title,
+    strip_citation_markers,
 )
 
 logger = structlog.get_logger()
@@ -183,6 +184,10 @@ async def send_message(
         concatenated_doc_text = "\n\n".join(text for _, text in document_texts)
         citations = extract_citation_snippets(full_response, concatenated_doc_text)
 
+        # Persist the user-visible content without inline `[cite:N]` markers —
+        # the markers are an internal signal consumed by extract_citation_snippets.
+        clean_response = strip_citation_markers(full_response)
+
         # Save the assistant message to the database.
         # We need a fresh session since the outer one may have been closed.
         from takehome.db.session import async_session as session_factory
@@ -191,7 +196,7 @@ async def send_message(
             assistant_message = Message(
                 conversation_id=conversation_id,
                 role="assistant",
-                content=full_response,
+                content=clean_response,
                 sources_cited=sources,
                 citations_json=json.dumps(citations),
             )

@@ -12,10 +12,8 @@ function makeCitation(page: number, snippet: string): Citation {
 	};
 }
 
-test("renders an alert when no sources are cited", () => {
-	render(
-		<SourcesPanel citations={[]} sources_cited={0} onJumpToPage={vi.fn()} />,
-	);
+test("renders an alert when no citations are present", () => {
+	render(<SourcesPanel citations={[]} onJumpToPage={vi.fn()} />);
 
 	const alert = screen.getByRole("alert");
 	expect(alert).toHaveTextContent(
@@ -23,28 +21,12 @@ test("renders an alert when no sources are cited", () => {
 	);
 });
 
-test("renders a plain count when sources exist but citations are missing (legacy rows)", () => {
-	render(
-		<SourcesPanel citations={[]} sources_cited={2} onJumpToPage={vi.fn()} />,
-	);
-
-	expect(screen.getByText("2 sources cited")).toBeInTheDocument();
-	expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-	expect(screen.queryByRole("button")).not.toBeInTheDocument();
-});
-
-test("starts collapsed with a toggle that names the source count", () => {
+test("starts collapsed with a toggle that names the citation count", () => {
 	const citations = [
 		makeCitation(2, "Lease term five years."),
 		makeCitation(7, "Indemnity clause text."),
 	];
-	render(
-		<SourcesPanel
-			citations={citations}
-			sources_cited={2}
-			onJumpToPage={vi.fn()}
-		/>,
-	);
+	render(<SourcesPanel citations={citations} onJumpToPage={vi.fn()} />);
 
 	expect(
 		screen.getByRole("button", { name: /2 sources cited/i }),
@@ -56,13 +38,7 @@ test("starts collapsed with a toggle that names the source count", () => {
 test("clicking the toggle reveals the citation snippets", async () => {
 	const user = userEvent.setup();
 	const citations = [makeCitation(2, "Lease term five years.")];
-	render(
-		<SourcesPanel
-			citations={citations}
-			sources_cited={1}
-			onJumpToPage={vi.fn()}
-		/>,
-	);
+	render(<SourcesPanel citations={citations} onJumpToPage={vi.fn()} />);
 
 	const toggle = screen.getByRole("button", { name: /1 source cited/i });
 	expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -80,13 +56,7 @@ test("clicking a View page button calls onJumpToPage with the page number", asyn
 		makeCitation(2, "Lease term five years."),
 		makeCitation(7, "Indemnity clause."),
 	];
-	render(
-		<SourcesPanel
-			citations={citations}
-			sources_cited={2}
-			onJumpToPage={onJumpToPage}
-		/>,
-	);
+	render(<SourcesPanel citations={citations} onJumpToPage={onJumpToPage} />);
 
 	await user.click(screen.getByRole("button", { name: /2 sources cited/i }));
 	await user.click(

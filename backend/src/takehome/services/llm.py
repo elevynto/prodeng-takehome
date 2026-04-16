@@ -17,8 +17,17 @@ agent = Agent(
         "- If multiple documents are supplied, each is wrapped in a <document filename=\"...\"> tag. "
         "When drawing from one, state its filename so the reader knows which document the answer refers to.\n"
         "- If the answer is not in any supplied document, say so clearly. Do not fabricate information.\n"
-        "- Be concise and precise. Lawyers value accuracy over verbosity.\n"
-        "- When you reference specific content, mention the section, clause, or page."
+        "- Be concise and precise. Lawyers value accuracy over verbosity.\n\n"
+        "CITATION MARKERS:\n"
+        "When a specific page's content is the basis of an affirmative statement in your answer, "
+        "append [cite:N] at the end of that sentence, where N is the page number. "
+        "Only use [cite:N] when the page actually supports the statement.\n"
+        "Do NOT use [cite:N] for any of the following:\n"
+        "- Statements of absence (e.g. \"there is nothing about X on page N\").\n"
+        "- Passages that merely describe what topics a page covers in general terms.\n"
+        "- Page numbers that originate from the user's own question rather than from the document.\n"
+        "- Negations or denials, even if they reference a page.\n"
+        "If in doubt, omit the marker — a missing marker is preferable to a misleading one."
     ),
 )
 
@@ -108,23 +117,26 @@ def count_sources_cited(response: str) -> int:
 
 
 _SNIPPET_LENGTH = 250
+CITATION_MARKER_PATTERN = re.compile(r"\[cite:(\d+)\]")
 
 
 def extract_citation_snippets(
     response: str, document_text: str | None
 ) -> list[dict[str, Any]]:
-    """Extract a snippet for each unique `page N` reference in the response.
+    """Extract a snippet for each unique `[cite:N]` marker in the response.
 
-    For each unique page number cited, finds the `--- Page N ---\\n` marker in
-    document_text and takes the first ~250 characters that follow as the snippet.
-    Pages without a matching marker are skipped. Returns an empty list when
-    document_text is None or empty.
+    The model is instructed to emit `[cite:N]` only when page N's content is the
+    basis of an affirmative statement. For each unique N, we find the
+    `--- Page N ---\\n` marker in document_text and take the first ~250
+    characters that follow as the snippet. Markers whose page is missing from
+    the document are skipped. Returns an empty list when document_text is None,
+    empty, or no markers are present.
     """
     if not document_text:
         return []
     citations: list[dict[str, Any]] = []
     seen: set[int] = set()
-    for match in re.finditer(r"page\s+(\d+)", response, re.IGNORECASE):
+    for match in CITATION_MARKER_PATTERN.finditer(response):
         page_number = int(match.group(1))
         if page_number in seen:
             continue
@@ -143,3 +155,8 @@ def extract_citation_snippets(
             }
         )
     return citations
+
+
+def strip_citation_markers(text: str) -> str:
+    """Remove `[cite:N]` markers from a response so users never see them."""
+    return re.sub(r"\s*\[cite:\d+\]", "", text)

@@ -7,6 +7,7 @@ from takehome.services.llm import (
     count_sources_cited,
     extract_citation_snippets,
     generate_title,
+    strip_citation_markers,
 )
 
 
@@ -172,8 +173,8 @@ _SAMPLE_DOC = (
 )
 
 
-def test_extract_citation_snippets_returns_one_dict_per_referenced_page():
-    response = "See page 3 for the term and page 7 for the indemnity clause."
+def test_extract_citation_snippets_returns_one_dict_per_marker():
+    response = "The term is five years [cite:3]. The indemnity is broad [cite:7]."
     citations = extract_citation_snippets(response, _SAMPLE_DOC)
 
     assert len(citations) == 2
@@ -185,22 +186,24 @@ def test_extract_citation_snippets_returns_one_dict_per_referenced_page():
     assert "Indemnity provisions" in citations[1]["snippet"]
 
 
-def test_extract_citation_snippets_deduplicates_repeated_pages():
-    response = "Per page 3, the term is five years. See also page 3 regarding renewal."
+def test_extract_citation_snippets_deduplicates_repeated_markers():
+    response = "The term is five years [cite:3]. The renewal is specified [cite:3]."
     citations = extract_citation_snippets(response, _SAMPLE_DOC)
 
     assert len(citations) == 1
     assert citations[0]["page_number"] == 3
 
 
-def test_extract_citation_snippets_no_references_returns_empty_list():
-    response = "The document does not specify that."
+def test_extract_citation_snippets_no_markers_returns_empty_list():
+    # Prose mentioning "page 3" without a `[cite:N]` marker must NOT produce a
+    # citation — the marker is the only authoritative signal.
+    response = "There is nothing about dogs on page 3 or anywhere else."
     assert extract_citation_snippets(response, _SAMPLE_DOC) == []
 
 
-def test_extract_citation_snippets_skips_page_without_marker():
-    # page 3 exists, page 99 does not — only page 3 is returned.
-    response = "See page 3 and also page 99."
+def test_extract_citation_snippets_skips_marker_when_page_is_missing_from_doc():
+    # [cite:3] resolves; [cite:99] has no matching --- Page 99 --- marker.
+    response = "Five years [cite:3]. Ninety-nine years [cite:99]."
     citations = extract_citation_snippets(response, _SAMPLE_DOC)
 
     assert len(citations) == 1
@@ -208,24 +211,23 @@ def test_extract_citation_snippets_skips_page_without_marker():
 
 
 def test_extract_citation_snippets_none_document_text_returns_empty_list():
-    response = "See page 3 for the term."
-    assert extract_citation_snippets(response, None) == []
+    assert extract_citation_snippets("The term is five years [cite:3].", None) == []
 
 
 def test_extract_citation_snippets_empty_document_text_returns_empty_list():
-    assert extract_citation_snippets("See page 3.", "") == []
+    assert extract_citation_snippets("Five years [cite:3].", "") == []
 
 
 def test_extract_citation_snippets_truncates_snippet_to_250_chars():
     long_body = "A" * 600
     doc = f"--- Page 1 ---\n{long_body}"
-    citations = extract_citation_snippets("See page 1.", doc)
+    citations = extract_citation_snippets("Content continues [cite:1].", doc)
     assert len(citations) == 1
     assert len(citations[0]["snippet"]) == 250
 
 
 def test_extract_citation_snippets_preserves_first_occurrence_order():
-    # Response cites page 7 before page 3; the returned list must follow that order.
+    # Markers appear in response order: 7 before 3.
     doc = (
         "--- Page 3 ---\n"
         "Page 3 body.\n"
@@ -234,7 +236,20 @@ def test_extract_citation_snippets_preserves_first_occurrence_order():
         "Page 7 body.\n"
     )
     citations = extract_citation_snippets(
-        "First see page 7, then page 3 for cross-reference.", doc
+        "The renewal is specified [cite:7]. Cross-reference [cite:3].", doc
     )
     page_numbers = [c["page_number"] for c in citations]
     assert page_numbers == [7, 3]
+
+
+# ── strip_citation_markers ─────────────────────────────────────────────────────
+
+
+def test_strip_citation_markers_removes_all_occurrences():
+    text = "The term is five years [cite:3]. The indemnity is broad [cite:7]."
+    assert strip_citation_markers(text) == "The term is five years. The indemnity is broad."
+
+
+def test_strip_citation_markers_returns_unchanged_when_no_markers():
+    text = "No markers here."
+    assert strip_citation_markers(text) == "No markers here."
