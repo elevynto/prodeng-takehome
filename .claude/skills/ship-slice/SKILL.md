@@ -89,37 +89,40 @@ Work through the layers in the order declared in Step 3. After each logical laye
 
 ---
 
-## Step 6 — Review
+## Step 6 — Self-check (inline, no agents)
 
-Once implementation is complete, spawn the following agents. Launch all applicable agents **in parallel** (single message, multiple Agent tool calls):
+Walk every file you created or modified and confirm each item below. You already loaded `SPEC.md` and `CLAUDE.md` in Step 1 — refer back to them rather than re-reading.
 
-**Always spawn:**
-- `code-reviewer` — pass: the active slice number and title, and the list of every file created or modified
+- Every new icon-only button has a descriptive `aria-label` that names the specific item and action
+- No `# type: ignore` or `as any` without a comment explaining why
+- No comments added to unchanged code; new comments only where logic is non-obvious
+- No speculative helpers, utilities, or abstractions beyond what the slice required
+- Every new import resolves to a package already listed in `pyproject.toml` or `frontend/package.json`
+- Tests query elements by `getByRole` with descriptive name matchers; no index-based selection
+- If a migration was added: filename is `NNN_description.py` with `NNN` one higher than the prior migration; both `upgrade()` and `downgrade()` are present and symmetric; column types match the SQLAlchemy model
 
-**Spawn if any component file was created or modified:**
-- `a11y-auditor` — pass: the list of component files created or modified (paths only)
-
-**Spawn if a migration file was created:**
-- `migration-validator` — pass: the migration file path and the model file path
-
-For each violation reported by any agent:
-1. Fix the root cause in the relevant file
-2. Do not move to Step 7 until all agents report clean
+Fix anything that fails. Deeper auditing (third-party perspective on patterns, full a11y sweep, migration cross-check) is deferred to `/review-and-verify`, which the user runs manually at checkpoint slices.
 
 ---
 
-## Step 7 — Verify
+## Step 7 — Verify (inline, no agents)
 
-Spawn both verification agents sequentially (parallel-checks must pass before test-runner runs):
+**First — run lint + type checks in parallel.** Issue both Bash calls in a single message:
 
-**First — spawn `parallel-checks`:**
-- No additional context needed
-- If it reports failures: fix them, then re-spawn `parallel-checks` before continuing
-- Do not proceed to the test runner until `parallel-checks` is clean
+- `just check-backend` (ruff + pyright)
+- `just check-frontend` (biome + tsc)
 
-**Then — spawn `test-runner`:**
-- Pass: the list of test files relevant to this slice (so the agent knows where to focus when diagnosing failures)
-- If it reports failures: fix the root cause, then re-spawn `test-runner`
+If either fails, fix the root cause and re-run only the failing one. Do not continue until both pass.
+
+**Then — run installed test suites sequentially.** Check existence first; skip any suite whose dependency is missing:
+
+| Suite | Command | Requires |
+|---|---|---|
+| Backend pytest | `docker compose exec backend uv run pytest backend/tests/ -v` | `pytest-httpx` in `pyproject.toml` |
+| Frontend Vitest | `docker compose exec frontend npm test -- --run` | `vitest` in `frontend/package.json` |
+| Cypress e2e | `docker compose exec frontend npm run cy:run` | `cypress` in `frontend/package.json` |
+
+For any failure: read the failing test, trace to the source file, fix the root cause, re-run that suite. Do not guess at fixes — confirm by reading the code.
 
 If the slice involves UI changes, run `just dev` and verify the golden path in the browser before declaring done.
 
