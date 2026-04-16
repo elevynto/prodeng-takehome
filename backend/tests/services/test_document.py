@@ -3,9 +3,9 @@ from __future__ import annotations
 import os
 from unittest.mock import patch
 
-import pytest
-
 from takehome.services.document import upload_document
+
+from ..conftest import FakeFitzDoc
 
 
 class MockUploadFile:
@@ -16,28 +16,6 @@ class MockUploadFile:
 
     async def read(self) -> bytes:
         return self._content
-
-
-class FakePage:
-    def __init__(self, text: str) -> None:
-        self._text = text
-
-    def get_text(self) -> str:
-        return self._text
-
-
-class FakeFitzDoc:
-    def __init__(self, page_texts: list[str]) -> None:
-        self._pages = [FakePage(t) for t in page_texts]
-
-    def __len__(self) -> int:
-        return len(self._pages)
-
-    def __getitem__(self, i: int) -> FakePage:
-        return self._pages[i]
-
-    def close(self) -> None:
-        pass
 
 
 async def test_upload_document_page_markers(session, tmp_path, monkeypatch):

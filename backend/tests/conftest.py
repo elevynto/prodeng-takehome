@@ -15,6 +15,40 @@ from takehome.web.app import app
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
 
+# ── Shared PyMuPDF fakes ───────────────────────────────────────────────────────
+# Substitute for `fitz.open(...)` in tests. Supports the context-manager
+# protocol so callers that use `with fitz.open(path) as doc:` get the same
+# behaviour as the PyMuPDF Document object.
+
+
+class FakePage:
+    def __init__(self, text: str) -> None:
+        self._text = text
+
+    def get_text(self) -> str:
+        return self._text
+
+
+class FakeFitzDoc:
+    def __init__(self, page_texts: list[str]) -> None:
+        self._pages = [FakePage(t) for t in page_texts]
+
+    def __len__(self) -> int:
+        return len(self._pages)
+
+    def __getitem__(self, i: int) -> FakePage:
+        return self._pages[i]
+
+    def __enter__(self) -> FakeFitzDoc:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def close(self) -> None:
+        pass
+
+
 @pytest.fixture
 async def db_engine():
     # StaticPool keeps a single connection so all sessions share the same

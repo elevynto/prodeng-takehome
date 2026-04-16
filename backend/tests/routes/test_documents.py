@@ -9,27 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from takehome.db.models import Document
 
-
-class FakePage:
-    def __init__(self, text: str) -> None:
-        self._text = text
-
-    def get_text(self) -> str:
-        return self._text
-
-
-class FakeFitzDoc:
-    def __init__(self, page_texts: list[str]) -> None:
-        self._pages = [FakePage(t) for t in page_texts]
-
-    def __len__(self) -> int:
-        return len(self._pages)
-
-    def __getitem__(self, i: int) -> FakePage:
-        return self._pages[i]
-
-    def close(self) -> None:
-        pass
+from ..conftest import FakeFitzDoc
 
 
 async def test_upload_document_returns_201_with_page_count(

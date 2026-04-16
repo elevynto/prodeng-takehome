@@ -36,6 +36,45 @@ async def generate_title(user_message: str) -> str:
     return title
 
 
+def _build_prompt(
+    user_message: str,
+    document_texts: list[tuple[str, str]] | None,
+    conversation_history: list[dict[str, str]],
+) -> str:
+    """Assemble the full prompt sent to the LLM, including document context and history."""
+    parts: list[str] = []
+
+    if document_texts:
+        intro = (
+            "The following documents are being discussed:"
+            if len(document_texts) > 1
+            else "The following is the content of the document being discussed:"
+        )
+        parts.append(intro + "\n")
+        for filename, text in document_texts:
+            parts.append(f'<document filename="{filename}">\n{text}\n</document>\n')
+    else:
+        parts.append(
+            "No document has been uploaded yet. If the user asks about a document, "
+            "let them know they need to upload one first.\n"
+        )
+
+    if conversation_history:
+        parts.append("Previous conversation:\n")
+        for msg in conversation_history:
+            role = msg["role"]
+            content = msg["content"]
+            if role == "user":
+                parts.append(f"User: {content}\n")
+            elif role == "assistant":
+                parts.append(f"Assistant: {content}\n")
+        parts.append("\n")
+
+    parts.append(f"User: {user_message}")
+
+    return "\n".join(parts)
+
+
 async def chat_with_document(
     user_message: str,
     document_texts: list[tuple[str, str]] | None,
@@ -47,39 +86,7 @@ async def chat_with_document(
     document attached to the conversation. Each is wrapped in its own
     `<document filename="...">` block so the model can distinguish them.
     """
-    prompt_parts: list[str] = []
-
-    if document_texts:
-        intro = (
-            "The following documents are being discussed:"
-            if len(document_texts) > 1
-            else "The following is the content of the document being discussed:"
-        )
-        prompt_parts.append(intro + "\n")
-        for filename, text in document_texts:
-            prompt_parts.append(
-                f'<document filename="{filename}">\n{text}\n</document>\n'
-            )
-    else:
-        prompt_parts.append(
-            "No document has been uploaded yet. If the user asks about a document, "
-            "let them know they need to upload one first.\n"
-        )
-
-    if conversation_history:
-        prompt_parts.append("Previous conversation:\n")
-        for msg in conversation_history:
-            role = msg["role"]
-            content = msg["content"]
-            if role == "user":
-                prompt_parts.append(f"User: {content}\n")
-            elif role == "assistant":
-                prompt_parts.append(f"Assistant: {content}\n")
-        prompt_parts.append("\n")
-
-    prompt_parts.append(f"User: {user_message}")
-
-    full_prompt = "\n".join(prompt_parts)
+    full_prompt = _build_prompt(user_message, document_texts, conversation_history)
 
     async with agent.run_stream(full_prompt) as result:
         async for text in result.stream_text(delta=True):
