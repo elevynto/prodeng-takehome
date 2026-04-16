@@ -12,6 +12,7 @@ from starlette.responses import FileResponse
 from takehome.db.session import get_session
 from takehome.services.conversation import get_conversation
 from takehome.services.document import (
+    delete_document,
     get_document,
     list_documents_for_conversation,
     upload_document,
@@ -102,6 +103,17 @@ async def list_conversation_documents(
         )
         for d in documents
     ]
+
+
+@router.delete("/api/documents/{document_id}", status_code=204)
+async def delete_document_endpoint(
+    document_id: str,
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """Delete a document and its underlying file."""
+    deleted = await delete_document(session, document_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Document not found")
 
 
 @router.get("/api/documents/{document_id}/content")

@@ -24,8 +24,5 @@ export interface Document {
 }
 
 export interface ConversationDetail extends Conversation {
-	// Bridge shim (SPEC slice 7 → 10): backend returns `documents` plural; `document` is the legacy
-	// shape still surfaced by Cypress fixtures. Slice 9 makes `documents` required and drops `document`.
-	documents?: Document[];
-	document?: Document;
+	documents: Document[];
 }

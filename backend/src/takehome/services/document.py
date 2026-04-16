@@ -112,3 +112,23 @@ async def list_documents_for_conversation(
     )
     result = await session.execute(stmt)
     return list(result.scalars().all())
+
+
+async def delete_document(session: AsyncSession, document_id: str) -> bool:
+    """Delete a document row and its underlying file. Returns False if unknown."""
+    document = await get_document(session, document_id)
+    if document is None:
+        return False
+
+    file_path = document.file_path
+    await session.delete(document)
+    await session.commit()
+
+    try:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+    except OSError:
+        # Don't fail the delete if the file is missing or locked — the row is gone.
+        logger.exception("Failed to remove document file from disk", path=file_path)
+
+    return True

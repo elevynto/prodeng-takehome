@@ -136,3 +136,39 @@ async def test_list_documents_unknown_conversation_returns_404(
 ) -> None:
     resp = await client.get("/api/conversations/doesnotexist/documents")
     assert resp.status_code == 404
+
+
+async def test_delete_document_unknown_returns_404(client: AsyncClient) -> None:
+    resp = await client.delete("/api/documents/doesnotexist")
+    assert resp.status_code == 404
+
+
+async def test_delete_document_removes_row_and_file(
+    client: AsyncClient, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    conv_resp = await client.post("/api/conversations")
+    conv_id = conv_resp.json()["id"]
+
+    with patch("fitz.open", return_value=FakeFitzDoc(["Page one."])):
+        upload_resp = await client.post(
+            f"/api/conversations/{conv_id}/documents",
+            files={"file": ("lease.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+    doc_id = upload_resp.json()["id"]
+
+    # File present on disk before delete
+    before = list(tmp_path.iterdir())
+    assert len(before) == 1
+
+    delete_resp = await client.delete(f"/api/documents/{doc_id}")
+    assert delete_resp.status_code == 204
+
+    # Row gone from the conversation's documents list
+    list_resp = await client.get(f"/api/conversations/{conv_id}/documents")
+    assert list_resp.json() == []
+
+    # File removed from disk
+    after = list(tmp_path.iterdir())
+    assert after == []

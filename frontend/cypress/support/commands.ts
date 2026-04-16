@@ -67,9 +67,10 @@ Cypress.Commands.add("stubBackend", () => {
 			req.reply({ statusCode: 404, body: { detail: "Not found" } });
 			return;
 		}
+		const doc = state.documents[id];
 		req.reply({
 			...conversation,
-			document: state.documents[id] ?? null,
+			documents: doc ? [doc] : [],
 		});
 	}).as("getConversation");
 
