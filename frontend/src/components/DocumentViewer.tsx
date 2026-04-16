@@ -40,7 +40,6 @@ export function DocumentViewer() {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the id is the trigger — resetting page state on document switch is the whole point
 	useEffect(() => {
 		setCurrentPage(1);
-		setNumPages(0);
 		setPdfLoading(true);
 		setPdfError(null);
 	}, [activeDocument?.id]);
