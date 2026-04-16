@@ -37,11 +37,6 @@ The prompt you are given will include:
 - Interactive elements that are not `<button>` or `<a>` have appropriate ARIA roles?
 - New lists use `<ul>`/`<li>` or equivalent semantic elements?
 
-**Test quality (if test files were modified)**
-- All element queries use `getByRole` with a descriptive name matcher?
-- No elements selected by index (e.g. `getAllByRole('button')[2]`)?
-- No hardcoded waits (`setTimeout`, `sleep`) in tests?
-
 **Patterns**
 - Do new components follow the conventions of the nearest similar component in the codebase (e.g. ChatSidebar for list cards, shadcn primitives for UI elements)?
 
@@ -53,9 +48,6 @@ List violations only. Group by file. Format:
 frontend/src/components/DocumentViewer.tsx
   line 42 — aria-label="Remove" is not descriptive; must name the specific document
   line 87 — `as any` used without comment
-
-frontend/src/components/__tests__/DocumentViewer.test.tsx
-  line 15 — queries by index: getAllByRole('button')[1]
 ```
 
 If there are no violations, say: "No violations found."

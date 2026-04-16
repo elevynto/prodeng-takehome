@@ -24,6 +24,7 @@ Issue all applicable Agent calls in a **single message** so they run concurrentl
 
 **Always spawn:**
 - `code-reviewer` — pass: the slice number(s) and title(s), and the full list of files created or modified in scope
+- `test-auditor` — pass: the slice number(s) and title(s), and the full list of source and test files created or modified in scope
 
 **Spawn if any file under `frontend/src/components/` was created or modified:**
 - `a11y-auditor` — pass: the list of component file paths only
@@ -57,7 +58,7 @@ For each violation reported by any agent:
 Once every agent reports clean, summarise in a single message:
 
 ```
-Review:        ✓ code-reviewer / a11y-auditor / migration-validator (or — skipped)
+Review:        ✓ code-reviewer / test-auditor / a11y-auditor / migration-validator (or — skipped)
 Verification:  ✓ parallel-checks / test-runner
 
 Files audited: <count>

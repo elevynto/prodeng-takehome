@@ -64,6 +64,14 @@ Write a numbered implementation plan listing:
    - React context / hooks
    - Components (leaves before parents)
    - Tests last
+5. **Test impact** — for each source change that has one, list:
+   - The suite that owns the case (pytest unit / pytest route / Vitest / Cypress)
+   - The behaviour asserted, in one line
+   - Whether this is a new test or a modification to an existing one
+
+   Pick the *right* layer per behaviour — pure functions get unit tests only, route handlers get a route test, multi-component user journeys get a Cypress spec. Do not duplicate the same assertion across three layers.
+
+   If a change has no test impact (CSS-only, migration-only, type-rename with no behavioural change), say so explicitly with the reason. This forces a deliberate decision rather than a silent skip.
 
 **Wait for the user to confirm the plan before writing any code.**
 
