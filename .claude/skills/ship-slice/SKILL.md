@@ -4,6 +4,18 @@ Implement the current feature slice end-to-end, from reading acceptance criteria
 
 ---
 
+## Communication
+
+Do not ask the user questions outside of the three confirmation points baked into this skill:
+
+1. **Library approval** in Step 1 — only if a genuinely new package would need to be added.
+2. **Plan confirmation** at the end of Step 3.
+3. **Commit message confirmation** in Step 8.
+
+For every other open question — scope boundaries, tie-breakers between valid approaches, whether to remove adjacent dead code, how to split commits, whether to include a micro-change not in the SPEC Files list — decide it yourself using `SPEC.md`, `CLAUDE.md`, and judgment. State the decision and the one-sentence reason in the plan. The user overrides by responding; don't pre-empt that with a question.
+
+---
+
 ## Step 0 — Identify the active slice
 
 Read `SPEC.md`. Find the row in the **Slice Overview** table marked `[current]`. That is the slice to implement. State its number and title before continuing.
