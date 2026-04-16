@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+import json
+from collections.abc import AsyncIterator
+from typing import Any
+from unittest.mock import patch
+
+from httpx import AsyncClient
+
+
+class FakePage:
+    def __init__(self, text: str) -> None:
+        self._text = text
+
+    def get_text(self) -> str:
+        return self._text
+
+
+class FakeFitzDoc:
+    def __init__(self, page_texts: list[str]) -> None:
+        self._pages = [FakePage(t) for t in page_texts]
+
+    def __len__(self) -> int:
+        return len(self._pages)
+
+    def __getitem__(self, i: int) -> FakePage:
+        return self._pages[i]
+
+    def close(self) -> None:
+        pass
+
+
+def parse_sse_events(text: str) -> list[dict[str, Any]]:
+    """Parse a raw SSE body into a list of decoded JSON payloads."""
+    events: list[dict[str, Any]] = []
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("data: "):
+            events.append(json.loads(line[len("data: "):]))
+    return events
+
+
+async def test_send_message_with_no_document_returns_error_event(
+    client: AsyncClient,
+) -> None:
+    conv_resp = await client.post("/api/conversations")
+    assert conv_resp.status_code == 201
+    conv_id = conv_resp.json()["id"]
+
+    resp = await client.post(
+        f"/api/conversations/{conv_id}/messages",
+        json={"content": "What does clause 5 say?"},
+    )
+
+    assert resp.status_code == 200
+    events = parse_sse_events(resp.text)
+    event_types = [e["type"] for e in events]
+    assert "error" in event_types
+
+
+async def test_send_message_with_document_emits_message_event_with_sources_cited(
+    client: AsyncClient, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    async def _mock_chat(
+        user_message: str,
+        document_text: str | None,
+        conversation_history: list[dict[str, str]],
+    ) -> AsyncIterator[str]:
+        # "section 3" and "page 7" → sources_cited == 2
+        yield "See section 3 and page 7 for the relevant provisions."
+
+    async def _mock_title(user_message: str) -> str:
+        return "Lease Clause Review"
+
+    monkeypatch.setattr("takehome.web.routers.messages.chat_with_document", _mock_chat)
+    monkeypatch.setattr("takehome.web.routers.messages.generate_title", _mock_title)
+
+    conv_resp = await client.post("/api/conversations")
+    conv_id = conv_resp.json()["id"]
+
+    with patch("fitz.open", return_value=FakeFitzDoc(["Lease agreement text."])):
+        doc_resp = await client.post(
+            f"/api/conversations/{conv_id}/documents",
+            files={"file": ("lease.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+    assert doc_resp.status_code == 201
+
+    msg_resp = await client.post(
+        f"/api/conversations/{conv_id}/messages",
+        json={"content": "What does clause 3 cover?"},
+    )
+
+    assert msg_resp.status_code == 200
+    events = parse_sse_events(msg_resp.text)
+    event_types = [e["type"] for e in events]
+    assert "message" in event_types
+
+    message_event = next(e for e in events if e["type"] == "message")
+    assert message_event["message"]["sources_cited"] == 2
+
+
+async def test_list_messages_returns_persisted_messages_with_correct_sources_cited(
+    client: AsyncClient, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    async def _mock_chat(
+        user_message: str,
+        document_text: str | None,
+        conversation_history: list[dict[str, str]],
+    ) -> AsyncIterator[str]:
+        yield "Refer to page 4 for the indemnity clause."
+
+    async def _mock_title(user_message: str) -> str:
+        return "Indemnity Review"
+
+    monkeypatch.setattr("takehome.web.routers.messages.chat_with_document", _mock_chat)
+    monkeypatch.setattr("takehome.web.routers.messages.generate_title", _mock_title)
+
+    conv_resp = await client.post("/api/conversations")
+    conv_id = conv_resp.json()["id"]
+
+    with patch("fitz.open", return_value=FakeFitzDoc(["Indemnity provisions."])):
+        await client.post(
+            f"/api/conversations/{conv_id}/documents",
+            files={"file": ("indemnity.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+
+    await client.post(
+        f"/api/conversations/{conv_id}/messages",
+        json={"content": "Explain the indemnity clause."},
+    )
+
+    get_resp = await client.get(f"/api/conversations/{conv_id}/messages")
+    assert get_resp.status_code == 200
+    messages = get_resp.json()
+
+    roles = [m["role"] for m in messages]
+    assert "user" in roles
+    assert "assistant" in roles
+
+    assistant_msg = next(m for m in messages if m["role"] == "assistant")
+    # "page 4" → sources_cited == 1
+    assert assistant_msg["sources_cited"] == 1

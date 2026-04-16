@@ -108,7 +108,20 @@ async def send_message(
 
     # Load document text for the conversation
     document = await get_document_for_conversation(session, conversation_id)
-    document_text: str | None = document.extracted_text if document else None
+    if document is None:
+        async def _no_document_stream() -> AsyncIterator[str]:
+            yield f"data: {json.dumps({'type': 'error', 'message': 'No document uploaded. Please upload a PDF before asking a question.'})}\n\n"
+
+        return StreamingResponse(
+            _no_document_stream(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
+        )
+    document_text: str | None = document.extracted_text
 
     # Load conversation history (exclude the message we just saved, it will be the user_message param)
     stmt = (

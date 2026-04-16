@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+from typing import Any
+from unittest.mock import patch
+
+from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from takehome.db.models import Document
+
+
+class FakePage:
+    def __init__(self, text: str) -> None:
+        self._text = text
+
+    def get_text(self) -> str:
+        return self._text
+
+
+class FakeFitzDoc:
+    def __init__(self, page_texts: list[str]) -> None:
+        self._pages = [FakePage(t) for t in page_texts]
+
+    def __len__(self) -> int:
+        return len(self._pages)
+
+    def __getitem__(self, i: int) -> FakePage:
+        return self._pages[i]
+
+    def close(self) -> None:
+        pass
+
+
+async def test_upload_document_returns_201_with_page_count(
+    client: AsyncClient, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    conv_resp = await client.post("/api/conversations")
+    assert conv_resp.status_code == 201
+    conv_id = conv_resp.json()["id"]
+
+    with patch("fitz.open", return_value=FakeFitzDoc(["Page one text.", "Page two text."])):
+        doc_resp = await client.post(
+            f"/api/conversations/{conv_id}/documents",
+            files={"file": ("contract.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+
+    assert doc_resp.status_code == 201
+    data = doc_resp.json()
+    assert data["page_count"] == 2
+    assert data["conversation_id"] == conv_id
+    assert data["filename"] == "contract.pdf"
+
+
+async def test_upload_document_to_unknown_conversation_returns_404(
+    client: AsyncClient, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    with patch("fitz.open", return_value=FakeFitzDoc(["text"])):
+        resp = await client.post(
+            "/api/conversations/doesnotexist/documents",
+            files={"file": ("doc.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+
+    assert resp.status_code == 404
+
+
+async def test_upload_document_file_saved_to_disk_and_path_in_db(
+    client: AsyncClient, session: AsyncSession, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    conv_resp = await client.post("/api/conversations")
+    conv_id = conv_resp.json()["id"]
+
+    with patch("fitz.open", return_value=FakeFitzDoc(["Some content."])):
+        doc_resp = await client.post(
+            f"/api/conversations/{conv_id}/documents",
+            files={"file": ("lease.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+
+    assert doc_resp.status_code == 201
+    doc_id = doc_resp.json()["id"]
+
+    # File written to the upload directory
+    uploaded_files = list(tmp_path.iterdir())
+    assert len(uploaded_files) == 1
+    assert uploaded_files[0].name.endswith("lease.pdf")
+
+    # file_path stored in DB and points into the configured upload directory
+    result = await session.execute(select(Document).where(Document.id == doc_id))
+    db_doc = result.scalar_one_or_none()
+    assert db_doc is not None
+    assert db_doc.file_path.startswith(str(tmp_path))
