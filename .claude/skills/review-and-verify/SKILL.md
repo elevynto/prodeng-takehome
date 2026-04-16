@@ -65,3 +65,15 @@ Violations fixed: <list with file:line references>
 ```
 
 If anything is still failing after a reasonable number of attempts, stop and surface it to the user — do not loop indefinitely.
+
+---
+
+## Step 4 — Commit
+
+Propose a single commit covering all files changed using this skill. The commit message must:
+
+- Sound like a human wrote it — no slice numbers, codes, or AI-sounding phrasing
+- Describe what the skill achieves, not the mechanical steps taken
+- Include the phrase "review-and-verify agent" in the commit message
+
+Ask for explicit user confirmation before running `git commit`.
