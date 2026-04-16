@@ -15,7 +15,9 @@ export function useDocument(conversationId: string | null) {
 		try {
 			setError(null);
 			const detail = await api.fetchConversation(conversationId);
-			setDocument(detail.document ?? null);
+			// Bridge shim (SPEC slice 7 → 10): backend now returns documents[]; fall back to legacy
+			// singular `document` for stale Cypress fixtures and any cached responses.
+			setDocument(detail.documents?.[0] ?? detail.document ?? null);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Failed to load document");
 		}

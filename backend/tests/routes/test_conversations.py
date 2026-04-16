@@ -36,3 +36,16 @@ async def test_delete_conversation_then_404(client: AsyncClient) -> None:
 
     get_resp = await client.get(f"/api/conversations/{conversation_id}")
     assert get_resp.status_code == 404
+
+
+async def test_new_conversation_detail_has_empty_documents_list(
+    client: AsyncClient,
+) -> None:
+    create_resp = await client.post("/api/conversations")
+    conversation_id = create_resp.json()["id"]
+
+    get_resp = await client.get(f"/api/conversations/{conversation_id}")
+    assert get_resp.status_code == 200
+    body = get_resp.json()
+    assert body["documents"] == []
+    assert body["has_document"] is False

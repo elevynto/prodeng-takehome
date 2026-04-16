@@ -113,3 +113,16 @@ async def get_document_for_conversation(
     stmt = select(Document).where(Document.conversation_id == conversation_id)
     result = await session.execute(stmt)
     return result.scalar_one_or_none()
+
+
+async def list_documents_for_conversation(
+    session: AsyncSession, conversation_id: str
+) -> list[Document]:
+    """List all documents for a conversation, ordered by upload time ascending."""
+    stmt = (
+        select(Document)
+        .where(Document.conversation_id == conversation_id)
+        .order_by(Document.uploaded_at.asc())
+    )
+    result = await session.execute(stmt)
+    return list(result.scalars().all())

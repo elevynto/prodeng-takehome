@@ -11,7 +11,11 @@ from starlette.responses import FileResponse
 
 from takehome.db.session import get_session
 from takehome.services.conversation import get_conversation
-from takehome.services.document import get_document, upload_document
+from takehome.services.document import (
+    get_document,
+    list_documents_for_conversation,
+    upload_document,
+)
 
 logger = structlog.get_logger()
 
@@ -80,6 +84,32 @@ async def upload_document_endpoint(
         page_count=document.page_count,
         uploaded_at=document.uploaded_at,
     )
+
+
+@router.get(
+    "/api/conversations/{conversation_id}/documents",
+    response_model=list[DocumentOut],
+)
+async def list_conversation_documents(
+    conversation_id: str,
+    session: AsyncSession = Depends(get_session),
+) -> list[DocumentOut]:
+    """List all documents attached to a conversation."""
+    conversation = await get_conversation(session, conversation_id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    documents = await list_documents_for_conversation(session, conversation_id)
+    return [
+        DocumentOut(
+            id=d.id,
+            conversation_id=d.conversation_id,
+            filename=d.filename,
+            page_count=d.page_count,
+            uploaded_at=d.uploaded_at,
+        )
+        for d in documents
+    ]
 
 
 @router.get("/api/documents/{document_id}/content")

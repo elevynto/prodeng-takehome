@@ -12,8 +12,8 @@ The **Bridge shim** column lists any temporary forward-compat edits needed to ke
 | 4 | Frontend test infrastructure | Req_1 | | [completed] |
 | 5 | Frontend component unit tests | Req_1 | | [completed] |
 | 6 | Cypress e2e baseline | Req_1 | | [completed] |
-| 7 | Multi-doc backend model + migration | Req_2 | | [current] |
-| 8 | Multi-doc LLM service | Req_2 | | |
+| 7 | Multi-doc backend model + migration | Req_2 | `use-document.ts`: read `documents[0]` with `document` fallback until Slice 10 | [completed] |
+| 8 | Multi-doc LLM service | Req_2 | | [current] |
 | 9 | Multi-doc types + API layer | Req_2 | | |
 | 10 | Document state context | Req_2 | | |
 | 11 | ChatInput document cards | Req_2 | | |

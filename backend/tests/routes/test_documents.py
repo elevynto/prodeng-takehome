@@ -95,3 +95,44 @@ async def test_upload_document_file_saved_to_disk_and_path_in_db(
     db_doc = result.scalar_one_or_none()
     assert db_doc is not None
     assert db_doc.file_path.startswith(str(tmp_path))
+
+
+async def test_list_documents_empty_for_new_conversation(
+    client: AsyncClient,
+) -> None:
+    conv_resp = await client.post("/api/conversations")
+    conv_id = conv_resp.json()["id"]
+
+    resp = await client.get(f"/api/conversations/{conv_id}/documents")
+    assert resp.status_code == 200
+    assert resp.json() == []
+
+
+async def test_list_documents_contains_uploaded_doc(
+    client: AsyncClient, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    conv_resp = await client.post("/api/conversations")
+    conv_id = conv_resp.json()["id"]
+
+    with patch("fitz.open", return_value=FakeFitzDoc(["Page one."])):
+        upload_resp = await client.post(
+            f"/api/conversations/{conv_id}/documents",
+            files={"file": ("lease.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+    uploaded = upload_resp.json()
+
+    list_resp = await client.get(f"/api/conversations/{conv_id}/documents")
+    assert list_resp.status_code == 200
+    body = list_resp.json()
+    assert len(body) == 1
+    assert body[0]["id"] == uploaded["id"]
+    assert body[0]["filename"] == "lease.pdf"
+
+
+async def test_list_documents_unknown_conversation_returns_404(
+    client: AsyncClient,
+) -> None:
+    resp = await client.get("/api/conversations/doesnotexist/documents")
+    assert resp.status_code == 404
