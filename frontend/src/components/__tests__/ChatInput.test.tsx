@@ -1,28 +1,39 @@
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, vi } from "vitest";
+import { DocumentProvider } from "../../contexts/DocumentContext";
+import * as api from "../../lib/api";
 import { ChatInput } from "../ChatInput";
 
-// ChatInput uses Radix Tooltip which requires a TooltipProvider ancestor.
 function renderChatInput(props: {
 	onSend: () => void;
 	onUpload: () => void;
 	disabled: boolean;
-	hasDocument: boolean;
 }) {
 	return render(
 		<TooltipProvider>
-			<ChatInput {...props} />
+			<DocumentProvider conversationId="test-conv">
+				<ChatInput {...props} />
+			</DocumentProvider>
 		</TooltipProvider>,
 	);
 }
+
+beforeEach(() => {
+	vi.spyOn(api, "fetchDocuments").mockResolvedValue([]);
+	vi.spyOn(api, "deleteDocument").mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
+});
 
 test("textarea renders with the correct placeholder", () => {
 	renderChatInput({
 		onSend: vi.fn(),
 		onUpload: vi.fn(),
 		disabled: false,
-		hasDocument: false,
 	});
 	expect(screen.getByRole("textbox")).toHaveAttribute(
 		"placeholder",
@@ -37,7 +48,6 @@ test("typing and pressing Enter calls onSend with trimmed value and clears texta
 		onSend,
 		onUpload: vi.fn(),
 		disabled: false,
-		hasDocument: false,
 	});
 
 	const textarea = screen.getByRole("textbox");
@@ -55,7 +65,6 @@ test("Shift+Enter does not submit", async () => {
 		onSend,
 		onUpload: vi.fn(),
 		disabled: false,
-		hasDocument: false,
 	});
 
 	const textarea = screen.getByRole("textbox");
@@ -65,17 +74,17 @@ test("Shift+Enter does not submit", async () => {
 	expect(onSend).not.toHaveBeenCalled();
 });
 
-test("file input is present and accepts only PDF files", () => {
+test("file input is present, accepts only PDF files, and allows multiple selection", () => {
 	const { container } = renderChatInput({
 		onSend: vi.fn(),
 		onUpload: vi.fn(),
 		disabled: false,
-		hasDocument: false,
 	});
 	// Hidden file inputs have no accessible ARIA role; query by element type
 	const fileInput = container.querySelector('input[type="file"]');
 	expect(fileInput).toBeInTheDocument();
 	expect(fileInput).toHaveAttribute("accept", ".pdf");
+	expect(fileInput).toHaveAttribute("multiple");
 });
 
 test("disabled prop disables the textarea and the send button", async () => {
@@ -85,15 +94,11 @@ test("disabled prop disables the textarea and the send button", async () => {
 		onSend,
 		onUpload: vi.fn(),
 		disabled: true,
-		hasDocument: false,
 	});
 
 	expect(screen.getByRole("textbox")).toBeDisabled();
 
-	// The send button has no accessible name (icon-only); verify via disabled attribute
-	expect(
-		screen.getAllByRole("button").some((btn) => btn.hasAttribute("disabled")),
-	).toBe(true);
+	expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
 
 	await user.keyboard("{Enter}");
 	expect(onSend).not.toHaveBeenCalled();

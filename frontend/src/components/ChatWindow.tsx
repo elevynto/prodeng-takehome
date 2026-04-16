@@ -14,7 +14,7 @@ interface ChatWindowProps {
 	hasDocument: boolean;
 	conversationId: string | null;
 	onSend: (content: string) => void;
-	onUpload: (file: File) => void;
+	onUpload: (file: File) => void | Promise<void>;
 }
 
 export function ChatWindow({
@@ -76,12 +76,7 @@ export function ChatWindow({
 						<EmptyState onUpload={onUpload} />
 					)}
 				</div>
-				<ChatInput
-					onSend={onSend}
-					onUpload={onUpload}
-					disabled={streaming}
-					hasDocument={hasDocument}
-				/>
+				<ChatInput onSend={onSend} onUpload={onUpload} disabled={streaming} />
 			</div>
 		);
 	}
@@ -103,12 +98,7 @@ export function ChatWindow({
 				</div>
 			</div>
 
-			<ChatInput
-				onSend={onSend}
-				onUpload={onUpload}
-				disabled={streaming}
-				hasDocument={hasDocument}
-			/>
+			<ChatInput onSend={onSend} onUpload={onUpload} disabled={streaming} />
 		</div>
 	);
 }

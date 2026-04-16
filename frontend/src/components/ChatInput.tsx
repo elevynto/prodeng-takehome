@@ -1,24 +1,23 @@
 import { Paperclip, SendHorizontal } from "lucide-react";
 import { type KeyboardEvent, useCallback, useRef, useState } from "react";
+import { MAX_DOCUMENTS, useDocumentContext } from "../contexts/DocumentContext";
+import { DocumentCard } from "./DocumentCard";
 import { Button } from "./ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 interface ChatInputProps {
 	onSend: (content: string) => void;
-	onUpload: (file: File) => void;
+	onUpload: (file: File) => void | Promise<void>;
 	disabled: boolean;
-	hasDocument: boolean;
 }
 
-export function ChatInput({
-	onSend,
-	onUpload,
-	disabled,
-	hasDocument,
-}: ChatInputProps) {
+export function ChatInput({ onSend, onUpload, disabled }: ChatInputProps) {
+	const { documents, removeDocument } = useDocumentContext();
 	const [value, setValue] = useState("");
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
+
+	const atCap = documents.length >= MAX_DOCUMENTS;
 
 	const handleSend = useCallback(() => {
 		const trimmed = value.trim();
@@ -48,21 +47,39 @@ export function ChatInput({
 	}, []);
 
 	const handleFileChange = useCallback(
-		(e: React.ChangeEvent<HTMLInputElement>) => {
-			const file = e.target.files?.[0];
-			if (file) {
-				onUpload(file);
+		async (e: React.ChangeEvent<HTMLInputElement>) => {
+			const files = Array.from(e.target.files ?? []);
+			// Track a provisional count locally: each `onUpload` is async and the
+			// context state we read won't update mid-loop.
+			let provisional = documents.length;
+			for (const file of files) {
+				if (provisional >= MAX_DOCUMENTS) break;
+				await onUpload(file);
+				provisional += 1;
 			}
-			// Reset the input so the same file can be selected again
 			if (fileInputRef.current) {
 				fileInputRef.current.value = "";
 			}
 		},
-		[onUpload],
+		[onUpload, documents.length],
 	);
 
 	return (
 		<div className="border-t border-neutral-200 bg-white p-3">
+			{documents.length > 0 && (
+				<div className="mb-2 flex gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-neutral-300 [&::-webkit-scrollbar-track]:bg-transparent">
+					{documents.map((doc) => (
+						<DocumentCard
+							key={doc.id}
+							document={doc}
+							onRemove={() => {
+								void removeDocument(doc.id);
+							}}
+						/>
+					))}
+				</div>
+			)}
+
 			<div className="flex items-end gap-2 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2">
 				<Tooltip>
 					<TooltipTrigger asChild>
@@ -70,23 +87,24 @@ export function ChatInput({
 							<Button
 								variant="ghost"
 								size="icon"
+								aria-label="Attach PDF document"
 								className="h-8 w-8 flex-shrink-0"
-								disabled={hasDocument}
 								onClick={() => fileInputRef.current?.click()}
 							>
-								<Paperclip className="h-4 w-4 text-neutral-500" />
+								<Paperclip
+									className={`h-4 w-4 ${atCap ? "text-neutral-300" : "text-neutral-500"}`}
+								/>
 							</Button>
 						</div>
 					</TooltipTrigger>
-					{hasDocument && (
-						<TooltipContent>Document already uploaded</TooltipContent>
-					)}
+					{atCap && <TooltipContent>Max documents added</TooltipContent>}
 				</Tooltip>
 
 				<input
 					ref={fileInputRef}
 					type="file"
 					accept=".pdf"
+					multiple
 					className="hidden"
 					onChange={handleFileChange}
 				/>
@@ -106,6 +124,7 @@ export function ChatInput({
 				<Button
 					variant="ghost"
 					size="icon"
+					aria-label="Send message"
 					className="h-8 w-8 flex-shrink-0"
 					disabled={!value.trim() || disabled}
 					onClick={handleSend}
