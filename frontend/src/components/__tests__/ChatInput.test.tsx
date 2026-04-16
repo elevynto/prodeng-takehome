@@ -4,13 +4,24 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, vi } from "vitest";
 import { DocumentProvider } from "../../contexts/DocumentContext";
 import * as api from "../../lib/api";
+import type { Document } from "../../types";
 import { ChatInput } from "../ChatInput";
 
-function renderChatInput(props: {
-	onSend: () => void;
-	onUpload: () => void;
-	disabled: boolean;
-}) {
+function makeDoc(id: string, filename = `${id}.pdf`): Document {
+	return {
+		id,
+		conversation_id: "test-conv",
+		filename,
+		page_count: 1,
+		uploaded_at: "2026-04-16T00:00:00Z",
+	};
+}
+
+function renderChatInput(
+	props: { onSend: () => void; onUpload: () => void; disabled: boolean },
+	seededDocs: Document[] = [],
+) {
+	vi.mocked(api.fetchDocuments).mockResolvedValueOnce(seededDocs);
 	return render(
 		<TooltipProvider>
 			<DocumentProvider conversationId="test-conv">
@@ -80,7 +91,6 @@ test("file input is present, accepts only PDF files, and allows multiple selecti
 		onUpload: vi.fn(),
 		disabled: false,
 	});
-	// Hidden file inputs have no accessible ARIA role; query by element type
 	const fileInput = container.querySelector('input[type="file"]');
 	expect(fileInput).toBeInTheDocument();
 	expect(fileInput).toHaveAttribute("accept", ".pdf");
@@ -97,9 +107,64 @@ test("disabled prop disables the textarea and the send button", async () => {
 	});
 
 	expect(screen.getByRole("textbox")).toBeDisabled();
-
 	expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
 
 	await user.keyboard("{Enter}");
 	expect(onSend).not.toHaveBeenCalled();
+});
+
+test("renders a document card for each loaded document", async () => {
+	renderChatInput({ onSend: vi.fn(), onUpload: vi.fn(), disabled: false }, [
+		makeDoc("d1", "lease-a.pdf"),
+		makeDoc("d2", "lease-b.pdf"),
+	]);
+
+	await screen.findByRole("button", { name: "Remove lease-a.pdf" });
+	expect(
+		screen.getByRole("button", { name: "Remove lease-b.pdf" }),
+	).toBeInTheDocument();
+});
+
+test("clicking a card's remove button deletes that document via the API", async () => {
+	const user = userEvent.setup();
+	renderChatInput({ onSend: vi.fn(), onUpload: vi.fn(), disabled: false }, [
+		makeDoc("d1", "lease-a.pdf"),
+		makeDoc("d2", "lease-b.pdf"),
+	]);
+
+	const removeA = await screen.findByRole("button", {
+		name: "Remove lease-a.pdf",
+	});
+	await user.click(removeA);
+
+	expect(api.deleteDocument).toHaveBeenCalledWith("d1");
+});
+
+test("at the 10-document cap the paperclip stays enabled but onUpload is gated", async () => {
+	const user = userEvent.setup();
+	const onUpload = vi.fn();
+	const seeded = Array.from({ length: 10 }, (_, i) =>
+		makeDoc(`d${i}`, `seeded-${i}.pdf`),
+	);
+	const { container } = renderChatInput(
+		{ onSend: vi.fn(), onUpload, disabled: false },
+		seeded,
+	);
+
+	await screen.findByRole("button", { name: "Remove seeded-0.pdf" });
+
+	// SPEC: paperclip is visually muted but not disabled — must still be clickable.
+	const paperclip = screen.getByRole("button", { name: "Attach PDF document" });
+	expect(paperclip).toBeEnabled();
+
+	// Selecting a file at cap must not invoke onUpload.
+	const fileInput = container.querySelector(
+		'input[type="file"]',
+	) as HTMLInputElement;
+	const eleventh = new File(["dummy"], "eleventh.pdf", {
+		type: "application/pdf",
+	});
+	await user.upload(fileInput, eleventh);
+
+	expect(onUpload).not.toHaveBeenCalled();
 });

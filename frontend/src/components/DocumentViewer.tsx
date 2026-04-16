@@ -100,7 +100,10 @@ export function DocumentViewer() {
 			{/* Header */}
 			<div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
 				<div className="min-w-0">
-					<p className="truncate text-sm font-medium text-neutral-800">
+					<p
+						data-testid="viewer-header-filename"
+						className="truncate text-sm font-medium text-neutral-800"
+					>
 						{activeDocument.filename}
 					</p>
 					<p className="text-xs text-neutral-400">

@@ -3,15 +3,18 @@
 declare global {
 	namespace Cypress {
 		interface Chainable {
-			stubBackend(): Chainable<void>;
+			stubBackend(options?: StubBackendOptions): Chainable<void>;
 			createConversation(): Chainable<void>;
 			uploadDocument(): Chainable<void>;
 		}
 	}
 }
 
+interface StubBackendOptions {
+	preseedDocsForNewConv?: number;
+}
+
 const SAMPLE_CONVERSATION_ID = "11111111-1111-1111-1111-111111111111";
-const SAMPLE_DOCUMENT_ID = "22222222-2222-2222-2222-222222222222";
 
 interface StoredConversation {
 	id: string;
@@ -19,6 +22,14 @@ interface StoredConversation {
 	created_at: string;
 	updated_at: string;
 	has_document: boolean;
+}
+
+interface StoredDocument {
+	id: string;
+	conversation_id: string;
+	filename: string;
+	page_count: number;
+	uploaded_at: string;
 }
 
 interface StoredMessage {
@@ -32,15 +43,35 @@ interface StoredMessage {
 
 interface StubState {
 	conversations: StoredConversation[];
-	documents: Record<string, { id: string; filename: string; page_count: number }>;
+	documents: Record<string, StoredDocument[]>;
 	messages: Record<string, StoredMessage[]>;
+	docIdCounter: number;
 }
 
-Cypress.Commands.add("stubBackend", () => {
+function parseMultipartFilename(body: unknown): string {
+	if (typeof body !== "string") return "sample.pdf";
+	const match = body.match(/filename="([^"]+)"/);
+	return match?.[1] ?? "sample.pdf";
+}
+
+Cypress.Commands.add("stubBackend", (options?: StubBackendOptions) => {
+	const preseedCount = options?.preseedDocsForNewConv ?? 0;
 	const state: StubState = {
 		conversations: [],
 		documents: {},
 		messages: {},
+		docIdCounter: 0,
+	};
+
+	const makeDoc = (convId: string, filename: string): StoredDocument => {
+		state.docIdCounter += 1;
+		return {
+			id: `doc-${state.docIdCounter}`,
+			conversation_id: convId,
+			filename,
+			page_count: 1,
+			uploaded_at: new Date().toISOString(),
+		};
 	};
 
 	cy.intercept("GET", "/api/conversations", (req) => {
@@ -53,10 +84,16 @@ Cypress.Commands.add("stubBackend", () => {
 			title: "New conversation",
 			created_at: new Date().toISOString(),
 			updated_at: new Date().toISOString(),
-			has_document: false,
+			has_document: preseedCount > 0,
 		};
 		state.conversations = [conversation, ...state.conversations];
 		state.messages[conversation.id] = [];
+		state.documents[conversation.id] = [];
+		for (let i = 0; i < preseedCount; i += 1) {
+			state.documents[conversation.id].push(
+				makeDoc(conversation.id, `seeded-${i + 1}.pdf`),
+			);
+		}
 		req.reply({ statusCode: 201, body: conversation });
 	}).as("createConversation");
 
@@ -67,10 +104,9 @@ Cypress.Commands.add("stubBackend", () => {
 			req.reply({ statusCode: 404, body: { detail: "Not found" } });
 			return;
 		}
-		const doc = state.documents[id];
 		req.reply({
 			...conversation,
-			documents: doc ? [doc] : [],
+			documents: state.documents[id] ?? [],
 		});
 	}).as("getConversation");
 
@@ -88,24 +124,44 @@ Cypress.Commands.add("stubBackend", () => {
 		req.reply(state.messages[id] ?? []);
 	}).as("listMessages");
 
+	cy.intercept("GET", "/api/conversations/*/documents", (req) => {
+		const parts = req.url.split("/");
+		const id = parts[parts.length - 2] ?? "";
+		req.reply(state.documents[id] ?? []);
+	}).as("listDocuments");
+
 	cy.intercept("POST", "/api/conversations/*/documents", (req) => {
 		const parts = req.url.split("/");
 		const id = parts[parts.length - 2] ?? "";
-		const document = {
-			id: SAMPLE_DOCUMENT_ID,
-			filename: "sample.pdf",
-			page_count: 1,
-		};
-		state.documents[id] = document;
+		const filename = parseMultipartFilename(req.body);
+		const doc = makeDoc(id, filename);
+		if (!state.documents[id]) state.documents[id] = [];
+		state.documents[id].push(doc);
 		const conv = state.conversations.find((c) => c.id === id);
 		if (conv) conv.has_document = true;
-		req.reply({ statusCode: 201, body: document });
+		req.reply({ statusCode: 201, body: doc });
 	}).as("uploadDocument");
+
+	cy.intercept("DELETE", "/api/documents/*", (req) => {
+		const docId = req.url.split("/").pop() ?? "";
+		for (const convId of Object.keys(state.documents)) {
+			state.documents[convId] = state.documents[convId].filter(
+				(d) => d.id !== docId,
+			);
+		}
+		req.reply({ statusCode: 204 });
+	}).as("deleteDocument");
 
 	cy.intercept("POST", "/api/conversations/*/messages", (req) => {
 		const parts = req.url.split("/");
 		const id = parts[parts.length - 2] ?? "";
 		const body = req.body as { content: string };
+		const docCount = state.documents[id]?.length ?? 0;
+		const isMultiDoc = docCount >= 2;
+		const assistantContent = isMultiDoc
+			? "According to lease-a.pdf, the term is five years. lease-b.pdf adds a two-year renewal option."
+			: "Based on page 2, the lease term is five years.";
+		const sourcesCited = isMultiDoc ? 0 : 1;
 		const userMessage: StoredMessage = {
 			id: `user-${Date.now()}`,
 			conversation_id: id,
@@ -118,8 +174,8 @@ Cypress.Commands.add("stubBackend", () => {
 			id: `assistant-${Date.now()}`,
 			conversation_id: id,
 			role: "assistant",
-			content: "Based on page 2, the lease term is five years.",
-			sources_cited: 1,
+			content: assistantContent,
+			sources_cited: sourcesCited,
 			created_at: new Date().toISOString(),
 		};
 		state.messages[id] = [
@@ -130,7 +186,7 @@ Cypress.Commands.add("stubBackend", () => {
 		req.reply({
 			statusCode: 200,
 			headers: { "content-type": "text/event-stream" },
-			fixture: "sse-message.txt",
+			fixture: isMultiDoc ? "sse-multi-doc.txt" : "sse-message.txt",
 		});
 	}).as("sendMessage");
 });

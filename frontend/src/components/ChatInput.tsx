@@ -105,6 +105,7 @@ export function ChatInput({ onSend, onUpload, disabled }: ChatInputProps) {
 					type="file"
 					accept=".pdf"
 					multiple
+					aria-label="Select PDF files"
 					className="hidden"
 					onChange={handleFileChange}
 				/>

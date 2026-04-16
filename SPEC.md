@@ -18,8 +18,8 @@ The **Bridge shim** column lists any temporary forward-compat edits needed to ke
 | 10 | Document state context | Req_2 | | [completed] |
 | 11 | ChatInput document cards | Req_2 | | [completed] |
 | 12 | DocumentViewer document list sidebar | Req_2 | | [completed] |
-| 13 | Multi-doc integration + tests | Req_2 | | [current] |
-| 14 | Citation extraction function | Req_3 | | |
+| 13 | Multi-doc integration + tests | Req_2 | | [completed] |
+| 14 | Citation extraction function | Req_3 | | [current] |
 | 15 | Citations model + migration | Req_3 | | |
 | 16 | Messages router citation wiring | Req_3 | | |
 | 17 | SourcesPanel component | Req_3 | | |
