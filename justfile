@@ -122,3 +122,11 @@ add-dep package:
 # Install a new frontend dependency
 add-dep-frontend package:
     docker compose exec frontend npm install {{package}}
+
+# =============================================================================
+# Spec workflow
+# =============================================================================
+
+# Advance SPEC.md: mark slice N [completed] and promote slice N+1 to [current]
+spec-advance n:
+    python scripts/spec_advance.py {{n}}

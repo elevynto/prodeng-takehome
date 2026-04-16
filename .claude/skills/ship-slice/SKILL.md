@@ -8,6 +8,8 @@ Implement the current feature slice end-to-end, from reading acceptance criteria
 
 Read `SPEC.md`. Find the row in the **Slice Overview** table marked `[current]`. That is the slice to implement. State its number and title before continuing.
 
+Also read the row's **Bridge shim** cell. If non-empty, the listed forward-compat edit is part of this slice — include it in the plan in Step 3.
+
 ---
 
 ## Step 1 — Orient
@@ -22,7 +24,7 @@ Confirm the constraints that apply to this slice. At minimum, call out:
 - Any interactive elements that will need descriptive `aria-label` attributes
 - Whether this slice touches the database (migration required?)
 - Whether any new library would be needed — stop and ask if so; no new libraries without approval
-- Which test suites are already installed (check `pyproject.toml` dev deps and `frontend/package.json` devDependencies) — only run suites that exist
+- Whether this slice knowingly regresses any Cypress spec or other consumer. If so, the SPEC row's Bridge shim cell must name the compat edit. If a regression is genuinely unavoidable, freeze the affected Cypress spec (see Step 7 freeze-tag convention) rather than skipping the whole suite.
 
 ---
 
@@ -40,7 +42,8 @@ Write a numbered implementation plan listing:
 
 1. New files to create (path + one-line purpose)
 2. Existing files to modify (path + one-line description of the change)
-3. Layer order you will follow:
+3. The bridge shim (if any) from the SPEC row, as a concrete file + line edit
+4. Layer order you will follow:
    - Database models + migrations (if applicable)
    - Backend service functions
    - Backend route handlers + Pydantic schemas
@@ -56,17 +59,17 @@ Write a numbered implementation plan listing:
 
 ## Step 4 — Declare verification criteria
 
-Before writing any code, state exactly how you will verify the slice is complete. Use only the suites that are currently installed — check existence before listing:
+All four test suites are installed and are always part of verification:
 
-| Check | Command | Installed? |
-|---|---|---|
-| Backend lint + types | `just check-backend` | always |
-| Frontend lint + types | `just check-frontend` | always |
-| Backend unit + route tests | `docker compose exec backend uv run pytest backend/tests/ -v` | check `pyproject.toml` for `pytest-httpx`, `pytest-cov` |
-| Frontend component tests | `docker compose exec frontend npm test` | check `package.json` for `vitest` |
-| Cypress e2e | `docker compose exec frontend npm run cy:run` | check `package.json` for `cypress` |
+| Check | Command |
+|---|---|
+| Backend lint + types | `just check-backend` |
+| Frontend lint + types | `just check-frontend` |
+| Backend pytest | `docker compose exec backend uv run pytest backend/tests/ -v` |
+| Frontend Vitest | `docker compose exec frontend npm test -- --run` |
+| Cypress e2e | `just cy` |
 
-If a test suite is not yet installed, note that it will be added in a later slice and skip that command.
+State which of these will be exercised by the slice's code paths, and whether any Cypress specs are frozen (see Step 7) for this slice.
 
 Also state any manual browser checks required (e.g. uploading a PDF, verifying a UI state).
 
@@ -82,72 +85,79 @@ Work through the layers in the order declared in Step 3. After each logical laye
 
 - Every new interactive element must have a descriptive `aria-label` naming the specific item and action — e.g. `aria-label="Remove title-report.pdf"`, not `aria-label="Remove"`
 - Tests must query elements the way a user would — use `getByRole` with a descriptive `name` matcher; never select by element index (e.g. `buttons[2]`)
-- Do not suppress type errors with `# type: ignore` or `as any` without a comment explaining why
+- Do not suppress type errors with `# type: ignore` or `as any` without a same-line comment explaining why
 - Do not add comments to unchanged code; only add comments where logic is non-obvious
 - Keep the project in a runnable state (`just dev` must start cleanly) after every file save
 - Do not create new branches — all work stays on `interview`
 
 ---
 
-## Step 6 — Self-check (inline, no agents)
+## Step 6 — Verify
 
-Walk every file you created or modified and confirm each item below. You already loaded `SPEC.md` and `CLAUDE.md` in Step 1 — refer back to them rather than re-reading.
+The inline self-check step has been folded into this one. Run the mechanical checks in order:
 
-- Every new icon-only button has a descriptive `aria-label` that names the specific item and action
-- No `# type: ignore` or `as any` without a comment explaining why
-- No comments added to unchanged code; new comments only where logic is non-obvious
-- No speculative helpers, utilities, or abstractions beyond what the slice required
-- Every new import resolves to a package already listed in `pyproject.toml` or `frontend/package.json`
-- Tests query elements by `getByRole` with descriptive name matchers; no index-based selection
-- If a migration was added: filename is `NNN_description.py` with `NNN` one higher than the prior migration; both `upgrade()` and `downgrade()` are present and symmetric; column types match the SQLAlchemy model
+### 6.1 — Diff-based assertions
 
-Fix anything that fails. Deeper auditing (third-party perspective on patterns, full a11y sweep, migration cross-check) is deferred to `/review-and-verify`, which the user runs manually at checkpoint slices.
+Before running linters, run a targeted grep over the unstaged diff to catch the two suppressions that matter:
 
----
+```bash
+git diff -- ':(exclude)*.lock' ':(exclude)package-lock.json' | grep -E '^\+' | grep -nE 'type:\s*ignore|\bas any\b' | grep -v '#.*because|//.*because'
+```
 
-## Step 7 — Verify (inline, no agents)
+Any output means a new suppression was added without a `because …` comment on the same line. Fix before proceeding.
 
-**First — run lint + type checks in parallel.** Issue both Bash calls in a single message:
+### 6.2 — Lint + type checks in parallel
+
+Issue both Bash calls in a single message:
 
 - `just check-backend` (ruff + pyright)
 - `just check-frontend` (biome + tsc)
 
 If either fails, fix the root cause and re-run only the failing one. Do not continue until both pass.
 
-**Then — run installed test suites sequentially.** Check existence first; skip any suite whose dependency is missing:
+**Windows note:** never run `just fmt-frontend` during a slice — it rewrites line endings for every frontend file and creates spurious CRLF diffs. Use `just check-frontend` to identify violations, then fix them by hand.
 
-| Suite | Command | Requires |
-|---|---|---|
-| Backend pytest | `docker compose exec backend uv run pytest backend/tests/ -v` | `pytest-httpx` in `pyproject.toml` |
-| Frontend Vitest | `docker compose exec frontend npm test -- --run` | `vitest` in `frontend/package.json` |
-| Cypress e2e | `docker compose exec frontend npm run cy:run` | `cypress` in `frontend/package.json` |
+### 6.3 — Test suites
+
+Run sequentially:
+
+| Suite | Command |
+|---|---|
+| Backend pytest | `docker compose exec backend uv run pytest backend/tests/ -v` |
+| Frontend Vitest | `docker compose exec frontend npm test -- --run` |
+| Cypress e2e | `just cy` |
 
 For any failure: read the failing test, trace to the source file, fix the root cause, re-run that suite. Do not guess at fixes — confirm by reading the code.
+
+**Cypress freeze-tag convention.** When a slice necessarily breaks a spec that a later slice will repair, rename that spec from `<name>.cy.ts` to `<name>.frozen.cy.ts` and add a top-of-file comment:
+
+```ts
+// @frozen-until: slice-N — <one-line reason>
+```
+
+Add `excludeSpecPattern: "**/*.frozen.cy.ts"` to `cypress.config.ts` (one-time, when the first freeze is needed). Unfreeze by renaming back when the repairing slice lands.
 
 If the slice involves UI changes, run `just dev` and verify the golden path in the browser before declaring done.
 
 ---
 
-## Step 8 — Summarise
+## Step 7 — Summarise
 
 List every file created or modified, with a one-line description of what changed and why.
 
 ---
 
-## Step 9 — Propose SPEC.md update and commit
+## Step 8 — Advance SPEC.md and commit
 
-**SPEC.md update:**
+**Advance SPEC.md** via:
 
-Propose the following edit to the `SPEC.md` overview table:
+```bash
+just spec-advance <N>
+```
 
-- Change the active slice's status from `[current]` to `[completed]`
-- Add `[current]` to the next slice in the table
+This flips slice N from `[current]` to `[completed]` and promotes slice N+1 to `[current]`. The script errors loudly if slice N isn't marked `[current]`, so mistakes don't go silent.
 
-Show the exact diff and ask the user to confirm before applying it.
-
-**Commit:**
-
-Propose a single commit covering all files changed in this slice. The commit message must:
+**Commit.** Propose a single commit covering all files changed in this slice. The commit message must:
 
 - Sound like a human wrote it — no slice numbers, codes, or AI-sounding phrasing
 - Describe what the slice achieves, not the mechanical steps taken

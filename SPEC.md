@@ -2,31 +2,33 @@
 
 ## Slice Overview
 
-| # | Slice | Requirement | Status |
-|---|-------|-------------|--------|
-| 1 | Backend test infrastructure | Req_1 | [completed] |
-| 2 | Backend service unit tests | Req_1 | [completed] |
-| 3 | Backend route tests | Req_1 | [completed] |
-| 4 | Frontend test infrastructure | Req_1 | [completed] |
-| 5 | Frontend component unit tests | Req_1 | [completed] |
-| 6 | Cypress e2e baseline | Req_1 | [completed] |
-| 7 | Multi-doc backend model + migration | Req_2 | [current] |
-| 8 | Multi-doc LLM service | Req_2 | |
-| 9 | Multi-doc types + API layer | Req_2 | |
-| 10 | Document state context | Req_2 | |
-| 11 | ChatInput document cards | Req_2 | |
-| 12 | DocumentViewer document list sidebar | Req_2 | |
-| 13 | Multi-doc integration + tests | Req_2 | |
-| 14 | Citation extraction function | Req_3 | |
-| 15 | Citations model + migration | Req_3 | |
-| 16 | Messages router citation wiring | Req_3 | |
-| 17 | SourcesPanel component | Req_3 | |
-| 18 | Citation frontend wiring | Req_3 | |
-| 19 | Citation tests | Req_3 | |
-| 20 | Backend refactor + optimise | Req_4 | |
-| 21 | Frontend refactor + optimise | Req_4 | |
-| 22 | Accessibility audit + fixes | Req_4 | |
-| 23 | Full test suite hardening + coverage | Req_4 | |
+The **Bridge shim** column lists any temporary forward-compat edits needed to keep cross-layer consumers runnable until the consuming slice lands. Leave blank when none.
+
+| # | Slice | Requirement | Bridge shim | Status |
+|---|-------|-------------|-------------|--------|
+| 1 | Backend test infrastructure | Req_1 | | [completed] |
+| 2 | Backend service unit tests | Req_1 | | [completed] |
+| 3 | Backend route tests | Req_1 | | [completed] |
+| 4 | Frontend test infrastructure | Req_1 | | [completed] |
+| 5 | Frontend component unit tests | Req_1 | | [completed] |
+| 6 | Cypress e2e baseline | Req_1 | | [completed] |
+| 7 | Multi-doc backend model + migration | Req_2 | | [current] |
+| 8 | Multi-doc LLM service | Req_2 | | |
+| 9 | Multi-doc types + API layer | Req_2 | | |
+| 10 | Document state context | Req_2 | | |
+| 11 | ChatInput document cards | Req_2 | | |
+| 12 | DocumentViewer document list sidebar | Req_2 | | |
+| 13 | Multi-doc integration + tests | Req_2 | | |
+| 14 | Citation extraction function | Req_3 | | |
+| 15 | Citations model + migration | Req_3 | | |
+| 16 | Messages router citation wiring | Req_3 | | |
+| 17 | SourcesPanel component | Req_3 | | |
+| 18 | Citation frontend wiring | Req_3 | | |
+| 19 | Citation tests | Req_3 | | |
+| 20 | Backend refactor + optimise | Req_4 | | |
+| 21 | Frontend refactor + optimise | Req_4 | | |
+| 22 | Accessibility audit + fixes | Req_4 | | |
+| 23 | Full test suite hardening + coverage | Req_4 | | |
 
 ---
 
