@@ -7,8 +7,8 @@
 | 1 | Backend test infrastructure | Req_1 | [completed] |
 | 2 | Backend service unit tests | Req_1 | [completed] |
 | 3 | Backend route tests | Req_1 | [completed] |
-| 4 | Frontend test infrastructure | Req_1 | [current] |
-| 5 | Frontend component unit tests | Req_1 | |
+| 4 | Frontend test infrastructure | Req_1 | [completed] |
+| 5 | Frontend component unit tests | Req_1 | [current] |
 | 6 | Cypress e2e baseline | Req_1 | |
 | 7 | Multi-doc backend model + migration | Req_2 | |
 | 8 | Multi-doc LLM service | Req_2 | |
