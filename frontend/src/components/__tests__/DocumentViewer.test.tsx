@@ -145,5 +145,40 @@ test("jumpToPage prop navigates the viewer to that page and calls onJumpToPageCo
 	await waitFor(() => {
 		expect(screen.getByText("Page 3 of 5")).toBeInTheDocument();
 	});
-	expect(onJumpToPageConsumed).toHaveBeenCalled();
+	expect(onJumpToPageConsumed).toHaveBeenCalledTimes(1);
+});
+
+test("jumpToPage out of range is ignored and does not call onJumpToPageConsumed", async () => {
+	const onJumpToPageConsumed = vi.fn();
+	vi.mocked(api.fetchDocuments).mockResolvedValueOnce([
+		makeDoc("d1", "lease.pdf"),
+	]);
+	const { rerender } = render(
+		<TooltipProvider>
+			<DocumentProvider conversationId="c1">
+				<DocumentViewer
+					jumpToPage={null}
+					onJumpToPageConsumed={onJumpToPageConsumed}
+				/>
+			</DocumentProvider>
+		</TooltipProvider>,
+	);
+
+	await screen.findByText("Page 1 of 5");
+
+	rerender(
+		<TooltipProvider>
+			<DocumentProvider conversationId="c1">
+				<DocumentViewer
+					jumpToPage={999}
+					onJumpToPageConsumed={onJumpToPageConsumed}
+				/>
+			</DocumentProvider>
+		</TooltipProvider>,
+	);
+
+	// Footer stays on page 1; the range guard prevents both the page change
+	// and the consumer callback.
+	expect(screen.getByText("Page 1 of 5")).toBeInTheDocument();
+	expect(onJumpToPageConsumed).not.toHaveBeenCalled();
 });

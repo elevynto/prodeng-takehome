@@ -162,7 +162,7 @@ async def send_message(
                 conversation_history=conversation_history,
             ):
                 full_response += chunk
-                event_data = json.dumps({"type": "content", "content": chunk})
+                event_data = json.dumps({"type": "delta", "delta": chunk})
                 yield f"data: {event_data}\n\n"
 
         except Exception:
@@ -172,7 +172,7 @@ async def send_message(
             )
             error_msg = "I'm sorry, an error occurred while generating a response. Please try again."
             full_response = error_msg
-            event_data = json.dumps({"type": "content", "content": error_msg})
+            event_data = json.dumps({"type": "error", "message": error_msg})
             yield f"data: {event_data}\n\n"
 
         # Count sources cited in the full response

@@ -21,7 +21,10 @@ export function SourcesPanel({
 				role="alert"
 				className="mt-1.5 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
 			>
-				<TriangleAlert className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+				<TriangleAlert
+					aria-hidden="true"
+					className="mt-0.5 h-3.5 w-3.5 flex-shrink-0"
+				/>
 				<span>
 					No document references found — verify this answer independently
 				</span>
@@ -41,14 +44,13 @@ export function SourcesPanel({
 				type="button"
 				onClick={() => setExpanded((v) => !v)}
 				aria-expanded={expanded}
-				aria-label={expanded ? `Hide ${label}` : `Show ${label}`}
 				className="flex items-center gap-1 text-xs text-neutral-500 transition-colors hover:text-neutral-700"
 			>
 				{label}
 				{expanded ? (
-					<ChevronUp className="h-3 w-3" />
+					<ChevronUp aria-hidden="true" className="h-3 w-3" />
 				) : (
-					<ChevronDown className="h-3 w-3" />
+					<ChevronDown aria-hidden="true" className="h-3 w-3" />
 				)}
 			</button>
 

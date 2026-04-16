@@ -64,7 +64,7 @@ describe("citations", () => {
 		);
 		cy.wait("@sendMessageWithCitations");
 
-		cy.get('button[aria-label="Show 1 source cited"]').click();
+		cy.contains("button", "1 source cited").click();
 
 		// "View page N" button appears and accepts a click. The viewer's actual
 		// page-advance is covered at the Vitest layer — react-pdf cannot render

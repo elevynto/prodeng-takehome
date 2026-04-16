@@ -99,6 +99,9 @@ async def test_send_message_with_document_emits_message_event_with_sources_cited
 
     message_event = next(e for e in events if e["type"] == "message")
     assert message_event["message"]["sources_cited"] == 2
+    # Citations list is present on the message payload even when the fake doc
+    # doesn't contain the cited page marker (it's just empty in that case).
+    assert isinstance(message_event["message"]["citations"], list)
 
 
 async def test_list_messages_returns_persisted_messages_with_correct_sources_cited(
@@ -232,3 +235,100 @@ async def test_send_message_with_no_page_refs_emits_empty_citations(
     events = parse_sse_events(msg_resp.text)
     message_event = next(e for e in events if e["type"] == "message")
     assert message_event["message"]["citations"] == []
+
+
+async def test_send_message_resolves_citation_against_a_second_document(
+    client: AsyncClient, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    async def _mock_chat(
+        user_message: str,
+        document_texts: list[tuple[str, str]] | None,
+        conversation_history: list[dict[str, str]],
+    ) -> AsyncIterator[str]:
+        yield "Per page 3, the renewal option runs for two years."
+
+    async def _mock_title(user_message: str) -> str:
+        return "Renewal"
+
+    monkeypatch.setattr("takehome.web.routers.messages.chat_with_document", _mock_chat)
+    monkeypatch.setattr("takehome.web.routers.messages.generate_title", _mock_title)
+
+    conv_resp = await client.post("/api/conversations")
+    conv_id = conv_resp.json()["id"]
+
+    # First document has only pages 1-2; the citation for page 3 must resolve
+    # against the second document's concatenated text.
+    with patch("fitz.open", return_value=FakeFitzDoc(["Doc one page one.", "Doc one page two."])):
+        await client.post(
+            f"/api/conversations/{conv_id}/documents",
+            files={"file": ("lease-a.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+    with patch(
+        "fitz.open",
+        return_value=FakeFitzDoc(
+            [
+                "Doc two page one.",
+                "Doc two page two.",
+                "The renewal option runs for two years from the effective date.",
+            ]
+        ),
+    ):
+        await client.post(
+            f"/api/conversations/{conv_id}/documents",
+            files={"file": ("lease-b.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+
+    msg_resp = await client.post(
+        f"/api/conversations/{conv_id}/messages",
+        json={"content": "What does the renewal option say?"},
+    )
+    events = parse_sse_events(msg_resp.text)
+    message_event = next(e for e in events if e["type"] == "message")
+    citations = message_event["message"]["citations"]
+
+    assert len(citations) == 1
+    assert citations[0]["page_number"] == 3
+    assert "renewal option runs for two years" in citations[0]["snippet"]
+
+
+async def test_send_message_emits_structured_error_event_when_llm_raises(
+    client: AsyncClient, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    async def _mock_chat(
+        user_message: str,
+        document_texts: list[tuple[str, str]] | None,
+        conversation_history: list[dict[str, str]],
+    ) -> AsyncIterator[str]:
+        raise RuntimeError("LLM service unavailable")
+        yield  # pragma: no cover - unreachable but required to mark this as a generator
+
+    async def _mock_title(user_message: str) -> str:
+        return "Failed"
+
+    monkeypatch.setattr("takehome.web.routers.messages.chat_with_document", _mock_chat)
+    monkeypatch.setattr("takehome.web.routers.messages.generate_title", _mock_title)
+
+    conv_resp = await client.post("/api/conversations")
+    conv_id = conv_resp.json()["id"]
+
+    with patch("fitz.open", return_value=FakeFitzDoc(["text"])):
+        await client.post(
+            f"/api/conversations/{conv_id}/documents",
+            files={"file": ("doc.pdf", b"%PDF-1.4 fake", "application/pdf")},
+        )
+
+    msg_resp = await client.post(
+        f"/api/conversations/{conv_id}/messages",
+        json={"content": "hello"},
+    )
+
+    events = parse_sse_events(msg_resp.text)
+    event_types = [e["type"] for e in events]
+    assert "error" in event_types
+    error_event = next(e for e in events if e["type"] == "error")
+    assert "message" in error_event
+    assert "error occurred" in error_event["message"].lower()

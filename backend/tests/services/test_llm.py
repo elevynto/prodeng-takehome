@@ -210,3 +210,31 @@ def test_extract_citation_snippets_skips_page_without_marker():
 def test_extract_citation_snippets_none_document_text_returns_empty_list():
     response = "See page 3 for the term."
     assert extract_citation_snippets(response, None) == []
+
+
+def test_extract_citation_snippets_empty_document_text_returns_empty_list():
+    assert extract_citation_snippets("See page 3.", "") == []
+
+
+def test_extract_citation_snippets_truncates_snippet_to_250_chars():
+    long_body = "A" * 600
+    doc = f"--- Page 1 ---\n{long_body}"
+    citations = extract_citation_snippets("See page 1.", doc)
+    assert len(citations) == 1
+    assert len(citations[0]["snippet"]) == 250
+
+
+def test_extract_citation_snippets_preserves_first_occurrence_order():
+    # Response cites page 7 before page 3; the returned list must follow that order.
+    doc = (
+        "--- Page 3 ---\n"
+        "Page 3 body.\n"
+        "\n"
+        "--- Page 7 ---\n"
+        "Page 7 body.\n"
+    )
+    citations = extract_citation_snippets(
+        "First see page 7, then page 3 for cross-reference.", doc
+    )
+    page_numbers = [c["page_number"] for c in citations]
+    assert page_numbers == [7, 3]

@@ -47,7 +47,7 @@ test("starts collapsed with a toggle that names the source count", () => {
 	);
 
 	expect(
-		screen.getByRole("button", { name: "Show 2 sources cited" }),
+		screen.getByRole("button", { name: /2 sources cited/i }),
 	).toBeInTheDocument();
 	// Citation snippets are not visible before expansion.
 	expect(screen.queryByText("Lease term five years.")).not.toBeInTheDocument();
@@ -64,12 +64,13 @@ test("clicking the toggle reveals the citation snippets", async () => {
 		/>,
 	);
 
-	await user.click(screen.getByRole("button", { name: "Show 1 source cited" }));
+	const toggle = screen.getByRole("button", { name: /1 source cited/i });
+	expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+	await user.click(toggle);
 
 	expect(screen.getByText("Lease term five years.")).toBeInTheDocument();
-	expect(
-		screen.getByRole("button", { name: "Hide 1 source cited" }),
-	).toBeInTheDocument();
+	expect(toggle).toHaveAttribute("aria-expanded", "true");
 });
 
 test("clicking a View page button calls onJumpToPage with the page number", async () => {
@@ -87,9 +88,7 @@ test("clicking a View page button calls onJumpToPage with the page number", asyn
 		/>,
 	);
 
-	await user.click(
-		screen.getByRole("button", { name: /Show 2 sources cited/i }),
-	);
+	await user.click(screen.getByRole("button", { name: /2 sources cited/i }));
 	await user.click(
 		screen.getByRole("button", {
 			name: "Jump to page 7 in the document viewer",
