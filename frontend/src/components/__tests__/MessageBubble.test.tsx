@@ -36,9 +36,7 @@ test("user message renders content", () => {
 			})}
 		/>,
 	);
-	expect(
-		screen.getByText("Is there an indemnity clause?"),
-	).toBeInTheDocument();
+	expect(screen.getByText("Is there an indemnity clause?")).toBeInTheDocument();
 });
 
 test("assistant message shows sources cited count when greater than zero", () => {

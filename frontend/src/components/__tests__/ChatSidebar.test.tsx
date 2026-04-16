@@ -42,7 +42,10 @@ test("renders the New chat button and calls onCreate when clicked", async () => 
 test("renders one button per conversation and calls onSelect with its id when clicked", async () => {
 	const onSelect = vi.fn();
 	const user = userEvent.setup();
-	const conv = makeConversation({ id: "conv-abc", title: "My Lease Agreement" });
+	const conv = makeConversation({
+		id: "conv-abc",
+		title: "My Lease Agreement",
+	});
 	render(
 		<ChatSidebar
 			{...defaultProps}
@@ -57,7 +60,10 @@ test("renders one button per conversation and calls onSelect with its id when cl
 
 test("calls onDelete with the conversation id when delete button is clicked", () => {
 	const onDelete = vi.fn();
-	const conv = makeConversation({ id: "conv-xyz", title: "Title Report Review" });
+	const conv = makeConversation({
+		id: "conv-xyz",
+		title: "Title Report Review",
+	});
 	render(
 		<ChatSidebar
 			{...defaultProps}
