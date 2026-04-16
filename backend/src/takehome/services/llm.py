@@ -14,8 +14,10 @@ agent = Agent(
         "You help lawyers review and understand documents during due diligence.\n\n"
         "IMPORTANT INSTRUCTIONS:\n"
         "- Answer questions based on the document content provided.\n"
-        "- When referencing specific parts of the document, cite the relevant section or clause.\n"
-        "- If the answer is not in the document, say so clearly. Do not fabricate information.\n"
+        "- When referencing specific parts of a document, cite the relevant section or clause.\n"
+        "- If multiple documents are supplied, each is wrapped in a <document filename=\"...\"> tag. "
+        "When drawing from one, state its filename so the reader knows which document the answer refers to.\n"
+        "- If the answer is not in any supplied document, say so clearly. Do not fabricate information.\n"
         "- Be concise and precise. Lawyers value accuracy over verbosity.\n"
         "- When you reference specific content, mention the section, clause, or page."
     ),
@@ -37,32 +39,34 @@ async def generate_title(user_message: str) -> str:
 
 async def chat_with_document(
     user_message: str,
-    document_text: str | None,
+    document_texts: list[tuple[str, str]] | None,
     conversation_history: list[dict[str, str]],
 ) -> AsyncIterator[str]:
     """Stream a response to the user's message, yielding text chunks.
 
-    Builds a prompt that includes document context and conversation history,
-    then streams the response from the LLM.
+    `document_texts` is a list of `(filename, extracted_text)` tuples, one per
+    document attached to the conversation. Each is wrapped in its own
+    `<document filename="...">` block so the model can distinguish them.
     """
-    # Build the full prompt with context
     prompt_parts: list[str] = []
 
-    # Add document context if available
-    if document_text:
-        prompt_parts.append(
-            "The following is the content of the document being discussed:\n\n"
-            "<document>\n"
-            f"{document_text}\n"
-            "</document>\n"
+    if document_texts:
+        intro = (
+            "The following documents are being discussed:"
+            if len(document_texts) > 1
+            else "The following is the content of the document being discussed:"
         )
+        prompt_parts.append(intro + "\n")
+        for filename, text in document_texts:
+            prompt_parts.append(
+                f'<document filename="{filename}">\n{text}\n</document>\n'
+            )
     else:
         prompt_parts.append(
             "No document has been uploaded yet. If the user asks about a document, "
             "let them know they need to upload one first.\n"
         )
 
-    # Add conversation history
     if conversation_history:
         prompt_parts.append("Previous conversation:\n")
         for msg in conversation_history:
@@ -74,7 +78,6 @@ async def chat_with_document(
                 prompt_parts.append(f"Assistant: {content}\n")
         prompt_parts.append("\n")
 
-    # Add the current user message
     prompt_parts.append(f"User: {user_message}")
 
     full_prompt = "\n".join(prompt_parts)

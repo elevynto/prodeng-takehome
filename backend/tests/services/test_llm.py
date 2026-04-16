@@ -86,12 +86,48 @@ async def test_chat_with_document_injects_document_context(monkeypatch):
 
     monkeypatch.setattr("takehome.services.llm.agent.run_stream", mock_run_stream)
 
-    chunks = [c async for c in chat_with_document("What is this?", "Sample doc text", [])]
+    chunks = [
+        c
+        async for c in chat_with_document(
+            "What is this?", [("lease.pdf", "Sample doc text")], []
+        )
+    ]
 
     assert len(captured) == 1
-    assert "<document>" in captured[0]
+    assert '<document filename="lease.pdf">' in captured[0]
     assert "Sample doc text" in captured[0]
     assert chunks == ["response chunk"]
+
+
+async def test_chat_with_document_multi_doc_prompt_contains_both_blocks(monkeypatch):
+    captured: list[str] = []
+
+    @asynccontextmanager
+    async def mock_run_stream(prompt, *args, **kwargs):
+        captured.append(prompt)
+
+        class MockResult:
+            async def stream_text(self, delta=False):
+                yield "reply"
+
+        yield MockResult()
+
+    monkeypatch.setattr("takehome.services.llm.agent.run_stream", mock_run_stream)
+
+    [
+        c
+        async for c in chat_with_document(
+            "Compare the two leases.",
+            [("lease-a.pdf", "Lease A body"), ("lease-b.pdf", "Lease B body")],
+            [],
+        )
+    ]
+
+    prompt = captured[0]
+    assert '<document filename="lease-a.pdf">' in prompt
+    assert "Lease A body" in prompt
+    assert '<document filename="lease-b.pdf">' in prompt
+    assert "Lease B body" in prompt
 
 
 async def test_chat_with_document_no_document_branch(monkeypatch):
@@ -112,5 +148,5 @@ async def test_chat_with_document_no_document_branch(monkeypatch):
     chunks = [c async for c in chat_with_document("Hello?", None, [])]
 
     assert "No document" in captured[0]
-    assert "<document>" not in captured[0]
+    assert "<document" not in captured[0]
     assert chunks == ["no doc reply"]

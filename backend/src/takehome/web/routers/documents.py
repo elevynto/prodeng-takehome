@@ -52,12 +52,7 @@ async def upload_document_endpoint(
     file: UploadFile,
     session: AsyncSession = Depends(get_session),
 ) -> DocumentOut:
-    """Upload a PDF document for a conversation.
-
-    Only one document per conversation is allowed. Returns 409 if a document
-    already exists.
-    """
-    # Verify the conversation exists
+    """Upload a PDF document for a conversation."""
     conversation = await get_conversation(session, conversation_id)
     if conversation is None:
         raise HTTPException(status_code=404, detail="Conversation not found")
@@ -65,10 +60,7 @@ async def upload_document_endpoint(
     try:
         document = await upload_document(session, conversation_id, file)
     except ValueError as e:
-        error_message = str(e)
-        if "already has a document" in error_message:
-            raise HTTPException(status_code=409, detail=error_message) from e
-        raise HTTPException(status_code=400, detail=error_message) from e
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
     logger.info(
         "Document uploaded",

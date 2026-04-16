@@ -65,7 +65,7 @@ async def test_send_message_with_document_emits_message_event_with_sources_cited
 
     async def _mock_chat(
         user_message: str,
-        document_text: str | None,
+        document_texts: list[tuple[str, str]] | None,
         conversation_history: list[dict[str, str]],
     ) -> AsyncIterator[str]:
         # "section 3" and "page 7" → sources_cited == 2
@@ -108,7 +108,7 @@ async def test_list_messages_returns_persisted_messages_with_correct_sources_cit
 
     async def _mock_chat(
         user_message: str,
-        document_text: str | None,
+        document_texts: list[tuple[str, str]] | None,
         conversation_history: list[dict[str, str]],
     ) -> AsyncIterator[str]:
         yield "Refer to page 4 for the indemnity clause."
