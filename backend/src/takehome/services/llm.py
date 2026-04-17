@@ -27,7 +27,9 @@ agent = Agent(
         "what gets highlighted in the snippet. If the supporting passage is long, pick the "
         "most distinctive short fragment from it (a few content words, not the whole thing).\n"
         "- Copy the wording exactly from the document, character-for-character including "
-        "punctuation, so it can be located on the page.\n"
+        "punctuation, so it can be located on the page. Anchors that do not appear "
+        "verbatim on page N will be dropped — the citation will not be shown at all. "
+        "Do not paraphrase, summarize, or invent text.\n"
         "- When multiple documents are supplied, the anchored phrase is how the system "
         "identifies which document each citation belongs to — pick a phrase that actually "
         "appears in the document you are drawing from.\n"
@@ -228,9 +230,13 @@ def _resolve_citation_page(
     """Pick the (filename, page_text) that a `[cite:N|"anchor"]` refers to.
 
     Gathers every document that has page N. With an anchor, returns the
-    first whose page N contains it (same whitespace-tolerant, case-
-    insensitive match as the snippet extractor). Without an anchor, returns
-    the first document with page N. Returns None when no document has it.
+    first whose page N contains it (whitespace-tolerant, case-insensitive
+    match, same as the snippet extractor). An anchored marker whose anchor
+    cannot be located on any candidate's page N returns None — we refuse
+    to silently attribute it to the first doc with a bogus page-start
+    snippet, because the frontend can't highlight it and the citation
+    would be misleading. Without an anchor, returns the first document
+    that has page N. Returns None when no document has that page at all.
     """
     page_marker = f"--- Page {page_number} ---\n"
     candidates: list[tuple[str, str]] = []
@@ -246,17 +252,17 @@ def _resolve_citation_page(
     if not candidates:
         return None
 
-    if anchor:
-        tokens = [re.escape(t) for t in _normalize_for_matching(anchor).split() if t]
-        if tokens:
-            pattern = r"\s+".join(tokens)
-            for filename, page_text in candidates:
-                if re.search(
-                    pattern, _normalize_for_matching(page_text), re.IGNORECASE
-                ):
-                    return filename, page_text
+    if anchor is None:
+        return candidates[0]
 
-    return candidates[0]
+    tokens = [re.escape(t) for t in _normalize_for_matching(anchor).split() if t]
+    if not tokens:
+        return None
+    pattern = r"\s+".join(tokens)
+    for filename, page_text in candidates:
+        if re.search(pattern, _normalize_for_matching(page_text), re.IGNORECASE):
+            return filename, page_text
+    return None
 
 
 def _snippet_for_page(

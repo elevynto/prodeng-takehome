@@ -270,14 +270,15 @@ def test_extract_citation_snippets_anchored_marker_centers_snippet_on_anchor():
     assert "Preamble about restrictive covenants" not in citations[0]["snippet"]
 
 
-def test_extract_citation_snippets_anchor_not_found_falls_back_to_page_start():
+def test_extract_citation_snippets_drops_marker_when_anchor_cannot_be_located():
+    # An anchored marker whose anchor doesn't appear verbatim on page N is
+    # dropped: the UI can't highlight it, and showing a page-start snippet
+    # would misrepresent what the model intended to cite.
     doc = "--- Page 1 ---\nPreliminary matters at the start of the page.\n"
     response = 'Something unrelated [cite:1|"phrase that is not in the document"].'
     citations = extract_citation_snippets(response, [("doc.pdf", doc)])
 
-    assert len(citations) == 1
-    assert citations[0]["anchor"] is None
-    assert "Preliminary matters" in citations[0]["snippet"]
+    assert citations == []
 
 
 def test_extract_citation_snippets_anchor_matches_across_whitespace():
@@ -491,15 +492,14 @@ def test_extract_citation_snippets_bare_marker_falls_back_to_first_doc():
     assert citations[0]["filename"] == "title-report.pdf"
 
 
-def test_extract_citation_snippets_anchor_not_found_in_any_doc_uses_first():
-    # If the anchor doesn't appear in any document's page N, fall back to
-    # the first candidate (same fallback as single-doc behaviour).
+def test_extract_citation_snippets_drops_marker_when_anchor_missing_from_every_doc():
+    # Same rule applies across documents: if no doc's page N contains the
+    # anchor, the marker is dropped rather than attributed to the first
+    # candidate with a page-start snippet.
     response = '[cite:1|"this phrase is not in either document"].'
     citations = extract_citation_snippets(response, _MULTI_DOCS)
 
-    assert len(citations) == 1
-    assert citations[0]["filename"] == "title-report.pdf"
-    assert citations[0]["anchor"] is None
+    assert citations == []
 
 
 # ── strip_citation_markers ─────────────────────────────────────────────────────
