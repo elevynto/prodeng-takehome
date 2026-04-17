@@ -47,10 +47,27 @@ function AppShell({
 		send,
 	} = useMessages(selectedId);
 
-	const { documents, upload } = useDocument(selectedId);
+	const { documents, upload, setActiveDocument } = useDocument(selectedId);
 
 	const [jumpToPage, setJumpToPage] = useState<number | null>(null);
 	const handleJumpToPageConsumed = useCallback(() => setJumpToPage(null), []);
+
+	const handleJumpToPage = useCallback(
+		(filename: string | null, page: number) => {
+			// When the citation names a document, activate it before the page
+			// jump so the viewer loads the right PDF. DocumentViewer's jump
+			// effect is guarded on numPages, so it will re-fire once the new
+			// doc has finished loading.
+			if (filename) {
+				const target = documents.find((d) => d.filename === filename);
+				if (target) {
+					setActiveDocument(target.id);
+				}
+			}
+			setJumpToPage(page);
+		},
+		[documents, setActiveDocument],
+	);
 
 	const handleSend = useCallback(
 		async (content: string) => {
@@ -95,7 +112,7 @@ function AppShell({
 				conversationId={selectedId}
 				onSend={handleSend}
 				onUpload={handleUpload}
-				onJumpToPage={setJumpToPage}
+				onJumpToPage={handleJumpToPage}
 			/>
 
 			<DocumentViewer

@@ -10,6 +10,8 @@ export interface Citation {
 	reference: string;
 	page_number: number;
 	snippet: string;
+	anchor?: string | null;
+	filename?: string | null;
 }
 
 export interface Message {

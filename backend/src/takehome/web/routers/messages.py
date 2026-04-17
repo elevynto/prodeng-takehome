@@ -179,10 +179,9 @@ async def send_message(
         # Count sources cited in the full response
         sources = count_sources_cited(full_response)
 
-        # Concatenate all document texts so citation extraction can find
-        # `--- Page N ---` markers across every document attached.
-        concatenated_doc_text = "\n\n".join(text for _, text in document_texts)
-        citations = extract_citation_snippets(full_response, concatenated_doc_text)
+        # Pass the documents as (filename, text) pairs so the extractor can
+        # attribute each marker to the right document via its anchor.
+        citations = extract_citation_snippets(full_response, document_texts)
 
         # Persist the user-visible content without inline `[cite:N]` markers —
         # the markers are an internal signal consumed by extract_citation_snippets.

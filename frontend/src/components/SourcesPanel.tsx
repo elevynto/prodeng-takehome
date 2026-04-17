@@ -1,10 +1,28 @@
 import { ChevronDown, ChevronUp, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import type { Citation } from "../types";
 
 interface SourcesPanelProps {
 	citations: Citation[];
-	onJumpToPage: (page: number) => void;
+	onJumpToPage: (filename: string | null, page: number) => void;
+}
+
+function renderSnippet(
+	snippet: string,
+	anchor: string | null | undefined,
+): ReactNode {
+	if (!anchor) return snippet;
+	const idx = snippet.indexOf(anchor);
+	if (idx === -1) return snippet;
+	return (
+		<Fragment>
+			{snippet.slice(0, idx)}
+			<mark className="rounded bg-amber-200 px-0.5 text-neutral-900">
+				{anchor}
+			</mark>
+			{snippet.slice(idx + anchor.length)}
+		</Fragment>
+	);
 }
 
 export function SourcesPanel({ citations, onJumpToPage }: SourcesPanelProps) {
@@ -49,22 +67,35 @@ export function SourcesPanel({ citations, onJumpToPage }: SourcesPanelProps) {
 				<ul className="mt-2 space-y-2">
 					{citations.map((c) => (
 						<li
-							key={`${c.page_number}-${c.reference}`}
+							key={`${c.filename ?? ""}-${c.page_number}-${c.reference}`}
 							className="rounded-md border border-neutral-200 bg-white px-3 py-2"
 						>
-							<p className="text-[10px] uppercase tracking-wide text-neutral-400">
-								Page {c.page_number}
+							<p className="flex flex-wrap items-baseline gap-x-2 text-[10px] uppercase tracking-wide text-neutral-400">
+								<span>Page {c.page_number}</span>
+								{c.filename && (
+									<span
+										className="truncate normal-case text-neutral-500"
+										title={c.filename}
+									>
+										· {c.filename}
+									</span>
+								)}
 							</p>
-							<p className="mt-1 truncate rounded bg-neutral-100 px-2 py-1 font-mono text-xs text-neutral-700">
-								{c.snippet}
+							<p className="mt-1 break-words rounded bg-neutral-100 px-2 py-1 font-mono text-xs leading-relaxed text-neutral-700">
+								{renderSnippet(c.snippet, c.anchor)}
 							</p>
 							<button
 								type="button"
-								onClick={() => onJumpToPage(c.page_number)}
-								aria-label={`Jump to page ${c.page_number} in the document viewer`}
+								onClick={() => onJumpToPage(c.filename ?? null, c.page_number)}
+								aria-label={
+									c.filename
+										? `Jump to page ${c.page_number} of ${c.filename} in the document viewer`
+										: `Jump to page ${c.page_number} in the document viewer`
+								}
 								className="mt-1 text-xs text-blue-600 transition-colors hover:text-blue-800"
 							>
-								View page {c.page_number} →
+								View page {c.page_number}
+								{c.filename ? ` in ${c.filename}` : ""} →
 							</button>
 						</li>
 					))}

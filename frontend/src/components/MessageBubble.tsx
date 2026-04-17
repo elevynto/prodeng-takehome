@@ -7,7 +7,7 @@ import { SourcesPanel } from "./SourcesPanel";
 
 interface MessageBubbleProps {
 	message: Message;
-	onJumpToPage: (page: number) => void;
+	onJumpToPage: (filename: string | null, page: number) => void;
 }
 
 export function MessageBubble({ message, onJumpToPage }: MessageBubbleProps) {

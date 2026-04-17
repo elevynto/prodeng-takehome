@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../lib/api";
 import type { Message } from "../types";
 
-// Strip `[cite:N]` markers from streaming chunks so users never see them.
-// The backend also strips them before persisting — this is the streaming path.
-const CITATION_MARKER_RE = /\s*\[cite:\d+\]/g;
+// Strip `[cite:N]` and `[cite:N|"anchor"]` markers from streaming chunks so
+// users never see them. The backend also strips them before persisting —
+// this is the streaming path.
+const CITATION_MARKER_RE = /\s*\[cite:\d+(?:\|"[^"]+")?\]/g;
 function stripCitationMarkers(text: string): string {
 	return text.replace(CITATION_MARKER_RE, "");
 }
