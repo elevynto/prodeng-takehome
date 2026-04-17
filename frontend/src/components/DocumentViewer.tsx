@@ -5,12 +5,17 @@ import {
 	Loader2,
 	Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Document as PDFDocument, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 import { useDocumentContext } from "../contexts/DocumentContext";
 import { getDocumentUrl } from "../lib/api";
+import {
+	type TextItemLike,
+	buildItemHighlights,
+	renderItemWithHighlight,
+} from "../lib/citation-match";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
@@ -25,14 +30,24 @@ const MAX_WIDTH = 900;
 const DEFAULT_WIDTH = 560;
 const COLUMN_WIDTH = 160;
 
+interface CitationHighlight {
+	anchor: string;
+	filename: string | null;
+	page: number;
+}
+
 interface DocumentViewerProps {
 	jumpToPage?: number | null;
 	onJumpToPageConsumed?: () => void;
+	citationHighlight?: CitationHighlight | null;
+	onDismissHighlight?: () => void;
 }
 
 export function DocumentViewer({
 	jumpToPage,
 	onJumpToPageConsumed,
+	citationHighlight,
+	onDismissHighlight,
 }: DocumentViewerProps = {}) {
 	const { documents, activeDocument, setActiveDocument, removeDocument } =
 		useDocumentContext();
@@ -43,6 +58,7 @@ export function DocumentViewer({
 	const [width, setWidth] = useState(DEFAULT_WIDTH);
 	const [dragging, setDragging] = useState(false);
 	const [hoveredId, setHoveredId] = useState<string | null>(null);
+	const [pageItems, setPageItems] = useState<TextItemLike[] | null>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the id is the trigger — resetting page state on document switch is the whole point
@@ -50,7 +66,13 @@ export function DocumentViewer({
 		setCurrentPage(1);
 		setPdfLoading(true);
 		setPdfError(null);
+		setPageItems(null);
 	}, [activeDocument?.id]);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: currentPage is the trigger — clearing the old items keeps them from being re-applied to the incoming page
+	useEffect(() => {
+		setPageItems(null);
+	}, [currentPage]);
 
 	useEffect(() => {
 		if (jumpToPage && jumpToPage >= 1 && jumpToPage <= numPages) {
@@ -58,6 +80,29 @@ export function DocumentViewer({
 			onJumpToPageConsumed?.();
 		}
 	}, [jumpToPage, numPages, onJumpToPageConsumed]);
+
+	// Apply the highlight only when the viewer is actually showing the exact
+	// page the citation pointed at, inside the document the citation came
+	// from (or any doc, when the citation had no filename).
+	const highlightActive =
+		citationHighlight !== null &&
+		citationHighlight !== undefined &&
+		citationHighlight.page === currentPage &&
+		(citationHighlight.filename === null ||
+			citationHighlight.filename === activeDocument?.filename);
+
+	const itemHighlights = useMemo(() => {
+		if (!highlightActive || !pageItems || !citationHighlight) {
+			return new Map<number, [number, number][]>();
+		}
+		return buildItemHighlights(pageItems, citationHighlight.anchor);
+	}, [highlightActive, pageItems, citationHighlight]);
+
+	const customTextRenderer = useMemo(() => {
+		if (itemHighlights.size === 0) return undefined;
+		return ({ str, itemIndex }: { str: string; itemIndex: number }) =>
+			renderItemWithHighlight(str, itemHighlights.get(itemIndex));
+	}, [itemHighlights]);
 
 	const handleMouseDown = useCallback(
 		(e: React.MouseEvent) => {
@@ -165,6 +210,19 @@ export function DocumentViewer({
 							<Page
 								pageNumber={currentPage}
 								width={Math.max(pdfPageWidth, 0)}
+								customTextRenderer={customTextRenderer}
+								onGetTextSuccess={(textContent) => {
+									// TextContent.items mixes TextItem and TextMarkedContent.
+									// We only care about items with a `str` field.
+									const items: TextItemLike[] = (
+										textContent.items as Array<{ str?: string }>
+									)
+										.filter(
+											(i): i is { str: string } => typeof i.str === "string",
+										)
+										.map((i) => ({ str: i.str }));
+									setPageItems(items);
+								}}
 								loading={
 									<div className="flex items-center justify-center py-12">
 										<Loader2 className="h-5 w-5 animate-spin text-neutral-300" />
@@ -192,7 +250,10 @@ export function DocumentViewer({
 													? "bg-neutral-100"
 													: "hover:bg-neutral-50"
 											}`}
-											onClick={() => setActiveDocument(doc.id)}
+											onClick={() => {
+												setActiveDocument(doc.id);
+												onDismissHighlight?.();
+											}}
 											onMouseEnter={() => setHoveredId(doc.id)}
 											onMouseLeave={() => setHoveredId(null)}
 										>
@@ -242,7 +303,10 @@ export function DocumentViewer({
 						aria-label="Previous page"
 						className="h-7 w-7"
 						disabled={currentPage <= 1}
-						onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+						onClick={() => {
+							setCurrentPage((p) => Math.max(1, p - 1));
+							onDismissHighlight?.();
+						}}
 					>
 						<ChevronLeft className="h-4 w-4" />
 					</Button>
@@ -255,7 +319,10 @@ export function DocumentViewer({
 						aria-label="Next page"
 						className="h-7 w-7"
 						disabled={currentPage >= numPages}
-						onClick={() => setCurrentPage((p) => Math.min(numPages, p + 1))}
+						onClick={() => {
+							setCurrentPage((p) => Math.min(numPages, p + 1));
+							onDismissHighlight?.();
+						}}
 					>
 						<ChevronRight className="h-4 w-4" />
 					</Button>

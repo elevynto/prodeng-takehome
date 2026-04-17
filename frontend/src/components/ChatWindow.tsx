@@ -15,7 +15,11 @@ interface ChatWindowProps {
 	conversationId: string | null;
 	onSend: (content: string) => void;
 	onUpload: (file: File) => void | Promise<void>;
-	onJumpToPage: (filename: string | null, page: number) => void;
+	onJumpToPage: (
+		filename: string | null,
+		page: number,
+		anchor: string | null,
+	) => void;
 }
 
 export function ChatWindow({

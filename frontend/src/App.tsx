@@ -52,8 +52,18 @@ function AppShell({
 	const [jumpToPage, setJumpToPage] = useState<number | null>(null);
 	const handleJumpToPageConsumed = useCallback(() => setJumpToPage(null), []);
 
+	const [citationHighlight, setCitationHighlight] = useState<{
+		anchor: string;
+		filename: string | null;
+		page: number;
+	} | null>(null);
+	const handleDismissHighlight = useCallback(
+		() => setCitationHighlight(null),
+		[],
+	);
+
 	const handleJumpToPage = useCallback(
-		(filename: string | null, page: number) => {
+		(filename: string | null, page: number, anchor: string | null) => {
 			// When the citation names a document, activate it before the page
 			// jump so the viewer loads the right PDF. DocumentViewer's jump
 			// effect is guarded on numPages, so it will re-fire once the new
@@ -65,6 +75,7 @@ function AppShell({
 				}
 			}
 			setJumpToPage(page);
+			setCitationHighlight(anchor ? { anchor, filename, page } : null);
 		},
 		[documents, setActiveDocument],
 	);
@@ -118,6 +129,8 @@ function AppShell({
 			<DocumentViewer
 				jumpToPage={jumpToPage}
 				onJumpToPageConsumed={handleJumpToPageConsumed}
+				citationHighlight={citationHighlight}
+				onDismissHighlight={handleDismissHighlight}
 			/>
 		</div>
 	);

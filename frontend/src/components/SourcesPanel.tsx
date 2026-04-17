@@ -4,7 +4,11 @@ import type { Citation } from "../types";
 
 interface SourcesPanelProps {
 	citations: Citation[];
-	onJumpToPage: (filename: string | null, page: number) => void;
+	onJumpToPage: (
+		filename: string | null,
+		page: number,
+		anchor: string | null,
+	) => void;
 }
 
 function renderSnippet(
@@ -86,7 +90,13 @@ export function SourcesPanel({ citations, onJumpToPage }: SourcesPanelProps) {
 							</p>
 							<button
 								type="button"
-								onClick={() => onJumpToPage(c.filename ?? null, c.page_number)}
+								onClick={() =>
+									onJumpToPage(
+										c.filename ?? null,
+										c.page_number,
+										c.anchor ?? null,
+									)
+								}
 								aria-label={
 									c.filename
 										? `Jump to page ${c.page_number} of ${c.filename} in the document viewer`

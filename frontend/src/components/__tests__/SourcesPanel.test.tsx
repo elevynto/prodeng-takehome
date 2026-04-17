@@ -82,7 +82,7 @@ test("renders the snippet as plain text when no anchor is provided", async () =>
 	expect(document.querySelector("mark")).toBeNull();
 });
 
-test("clicking a View page button calls onJumpToPage with null filename when absent", async () => {
+test("clicking a View page button calls onJumpToPage with null filename/anchor when absent", async () => {
 	const user = userEvent.setup();
 	const onJumpToPage = vi.fn();
 	const citations = [
@@ -99,7 +99,7 @@ test("clicking a View page button calls onJumpToPage with null filename when abs
 	);
 
 	expect(onJumpToPage).toHaveBeenCalledTimes(1);
-	expect(onJumpToPage).toHaveBeenCalledWith(null, 7);
+	expect(onJumpToPage).toHaveBeenCalledWith(null, 7, null);
 });
 
 test("shows filename next to page and passes it through on jump", async () => {
@@ -137,5 +137,9 @@ test("shows filename next to page and passes it through on jump", async () => {
 	);
 
 	expect(onJumpToPage).toHaveBeenCalledTimes(1);
-	expect(onJumpToPage).toHaveBeenCalledWith("mortgage-deed.pdf", 1);
+	expect(onJumpToPage).toHaveBeenCalledWith(
+		"mortgage-deed.pdf",
+		1,
+		"Mortgage Deed 1988",
+	);
 });
