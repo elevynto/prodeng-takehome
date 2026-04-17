@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../lib/api";
+import { parseSSEEvent } from "../lib/sse";
 import type { Message } from "../types";
 
 // Strip `[cite:N]` and `[cite:N|"anchor"]` markers from streaming chunks so
@@ -84,37 +85,24 @@ export function useMessages(conversationId: string | null) {
 					buffer = lines.pop() ?? "";
 
 					for (const line of lines) {
-						const trimmed = line.trim();
-						if (!trimmed || !trimmed.startsWith("data: ")) continue;
-
-						const data = trimmed.slice(6);
-						if (data === "[DONE]") continue;
-
-						try {
-							const parsed = JSON.parse(data) as {
-								type?: string;
-								content?: string;
-								delta?: string;
-								message?: Message;
-							};
-
-							if (parsed.type === "delta" && parsed.delta) {
-								accumulated += parsed.delta;
+						const event = parseSSEEvent(line);
+						if (event === null) continue;
+						switch (event.type) {
+							case "delta":
+								accumulated += event.delta;
 								setStreamingContent(stripCitationMarkers(accumulated));
-							} else if (parsed.type === "content" && parsed.content) {
-								accumulated += parsed.content;
+								break;
+							case "content":
+							case "legacy_content":
+								accumulated += event.content;
 								setStreamingContent(stripCitationMarkers(accumulated));
-							} else if (parsed.type === "message" && parsed.message) {
-								// Final message from server
-								setMessages((prev) => [...prev, parsed.message as Message]);
+								break;
+							case "message":
+								setMessages((prev) => [...prev, event.message]);
 								accumulated = "";
-							} else if (parsed.content && !parsed.type) {
-								// Fallback: plain content field
-								accumulated += parsed.content;
-								setStreamingContent(stripCitationMarkers(accumulated));
-							}
-						} catch {
-							// Skip invalid JSON lines
+								break;
+							case "done":
+								break;
 						}
 					}
 				}
