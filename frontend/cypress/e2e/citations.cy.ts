@@ -29,7 +29,7 @@ describe("citations", () => {
 		cy.visit("/");
 	});
 
-	it("renders a View page button inside the sources panel when the assistant cites a page", () => {
+	it("renders a View-on-page button inside the sources panel when the assistant cites a page", () => {
 		cy.createConversation();
 		cy.uploadDocument();
 
@@ -64,13 +64,14 @@ describe("citations", () => {
 		);
 		cy.wait("@sendMessageWithCitations");
 
-		cy.contains("button", "1 source cited").click();
+		cy.contains("button", "1 passage").click();
 
-		// "View page N" button appears and accepts a click. The viewer's actual
-		// page-advance is covered at the Vitest layer — react-pdf cannot render
-		// the stub PDF bytes in headless Cypress, so numPages stays 0 and the
-		// jump effect's range guard prevents the footer from transitioning here.
-		cy.get('button[aria-label="Jump to page 2 in the document viewer"]')
+		// "View on page N" button appears and accepts a click. The viewer's
+		// actual page-advance is covered at the Vitest layer — react-pdf cannot
+		// render the stub PDF bytes in headless Cypress, so numPages stays 0
+		// and the jump effect's range guard prevents the footer from
+		// transitioning here.
+		cy.get('button[aria-label="View on page 2 in the document viewer"]')
 			.should("be.visible")
 			.click();
 	});
@@ -128,6 +129,6 @@ describe("citations", () => {
 		cy.wait("@listMessagesLegacy");
 
 		cy.contains(/No document references found/i).should("be.visible");
-		cy.contains(/2 sources cited/i).should("not.exist");
+		cy.contains(/2 passages/i).should("not.exist");
 	});
 });

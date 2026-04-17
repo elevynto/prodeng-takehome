@@ -56,7 +56,7 @@ test("assistant message shows the citation toggle when citations are present", (
 		/>,
 	);
 	expect(
-		screen.getByRole("button", { name: /2 sources cited/i }),
+		screen.getByRole("button", { name: /2 passages/i }),
 	).toBeInTheDocument();
 });
 

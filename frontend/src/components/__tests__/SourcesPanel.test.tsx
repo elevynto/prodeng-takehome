@@ -29,7 +29,7 @@ test("starts collapsed with a toggle that names the citation count", () => {
 	render(<SourcesPanel citations={citations} onJumpToPage={vi.fn()} />);
 
 	expect(
-		screen.getByRole("button", { name: /2 sources cited/i }),
+		screen.getByRole("button", { name: /2 passages/i }),
 	).toBeInTheDocument();
 	// Citation snippets are not visible before expansion.
 	expect(screen.queryByText("Lease term five years.")).not.toBeInTheDocument();
@@ -40,7 +40,7 @@ test("clicking the toggle reveals the citation snippets", async () => {
 	const citations = [makeCitation(2, "Lease term five years.")];
 	render(<SourcesPanel citations={citations} onJumpToPage={vi.fn()} />);
 
-	const toggle = screen.getByRole("button", { name: /1 source cited/i });
+	const toggle = screen.getByRole("button", { name: /1 passage/i });
 	expect(toggle).toHaveAttribute("aria-expanded", "false");
 
 	await user.click(toggle);
@@ -64,7 +64,7 @@ test("wraps the anchor phrase in a mark element when present in the snippet", as
 	];
 	render(<SourcesPanel citations={citations} onJumpToPage={vi.fn()} />);
 
-	await user.click(screen.getByRole("button", { name: /1 source cited/i }));
+	await user.click(screen.getByRole("button", { name: /1 passage/i }));
 
 	const highlighted = screen.getByText("Right of way over the access road");
 	expect(highlighted.tagName).toBe("MARK");
@@ -75,14 +75,14 @@ test("renders the snippet as plain text when no anchor is provided", async () =>
 	const citations = [makeCitation(2, "Lease term five years.")];
 	render(<SourcesPanel citations={citations} onJumpToPage={vi.fn()} />);
 
-	await user.click(screen.getByRole("button", { name: /1 source cited/i }));
+	await user.click(screen.getByRole("button", { name: /1 passage/i }));
 
 	// No <mark> appears when citation has no anchor — anything else would
 	// imply we fabricated a highlight target.
 	expect(document.querySelector("mark")).toBeNull();
 });
 
-test("clicking a View page button calls onJumpToPage with null filename/anchor when absent", async () => {
+test("clicking the View-on-page button calls onJumpToPage with null filename/anchor when absent", async () => {
 	const user = userEvent.setup();
 	const onJumpToPage = vi.fn();
 	const citations = [
@@ -91,10 +91,10 @@ test("clicking a View page button calls onJumpToPage with null filename/anchor w
 	];
 	render(<SourcesPanel citations={citations} onJumpToPage={onJumpToPage} />);
 
-	await user.click(screen.getByRole("button", { name: /2 sources cited/i }));
+	await user.click(screen.getByRole("button", { name: /2 passages/i }));
 	await user.click(
 		screen.getByRole("button", {
-			name: "Jump to page 7 in the document viewer",
+			name: "View on page 7 in the document viewer",
 		}),
 	);
 
@@ -123,7 +123,7 @@ test("shows filename next to page and passes it through on jump", async () => {
 	];
 	render(<SourcesPanel citations={citations} onJumpToPage={onJumpToPage} />);
 
-	await user.click(screen.getByRole("button", { name: /2 sources cited/i }));
+	await user.click(screen.getByRole("button", { name: /2 passages/i }));
 
 	// Filename is rendered alongside the page label so users can tell the two
 	// citations apart at a glance.
@@ -132,7 +132,7 @@ test("shows filename next to page and passes it through on jump", async () => {
 
 	await user.click(
 		screen.getByRole("button", {
-			name: "Jump to page 1 of mortgage-deed.pdf in the document viewer",
+			name: "View on page 1 of mortgage-deed.pdf in the document viewer",
 		}),
 	);
 

@@ -49,7 +49,8 @@ export function SourcesPanel({ citations, onJumpToPage }: SourcesPanelProps) {
 		);
 	}
 
-	const label = `${citations.length} source${citations.length !== 1 ? "s" : ""} cited`;
+	const label =
+		citations.length === 1 ? "1 passage" : `${citations.length} passages`;
 
 	return (
 		<div className="mt-1.5">
@@ -99,12 +100,12 @@ export function SourcesPanel({ citations, onJumpToPage }: SourcesPanelProps) {
 								}
 								aria-label={
 									c.filename
-										? `Jump to page ${c.page_number} of ${c.filename} in the document viewer`
-										: `Jump to page ${c.page_number} in the document viewer`
+										? `View on page ${c.page_number} of ${c.filename} in the document viewer`
+										: `View on page ${c.page_number} in the document viewer`
 								}
 								className="mt-1 text-xs text-blue-600 transition-colors hover:text-blue-800"
 							>
-								View page {c.page_number}
+								View on page {c.page_number}
 								{c.filename ? ` in ${c.filename}` : ""} →
 							</button>
 						</li>
