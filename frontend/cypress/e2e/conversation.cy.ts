@@ -2,6 +2,7 @@ describe("conversation happy path", () => {
 	beforeEach(() => {
 		cy.stubBackend();
 		cy.visit("/");
+		cy.injectAxe();
 	});
 
 	it("shows the empty state when no conversation is selected", () => {
@@ -17,13 +18,15 @@ describe("conversation happy path", () => {
 
 	it("deletes a conversation, removing it from the sidebar", () => {
 		cy.createConversation();
-		const conversationItem = () => cy.contains("button", "New conversation");
 
-		conversationItem().trigger("mouseover");
+		// Hover lives on the <li> — trigger the mouseover there so React's
+		// synthetic onMouseEnter fires on the listitem and reveals the delete
+		// button.
+		cy.contains("li", "New conversation").trigger("mouseover");
 		cy.get('button[title="Delete conversation"]').click();
 		cy.wait("@deleteConversation");
 
-		cy.contains("button", "New conversation").should("not.exist");
+		cy.contains("li", "New conversation").should("not.exist");
 	});
 
 	it("uploads a PDF and renders the document filename in the viewer", () => {
@@ -46,6 +49,23 @@ describe("conversation happy path", () => {
 		// The fixture's canned message has no citations; SourcesPanel renders
 		// the verify-independently alert in that case.
 		cy.contains(/No document references found/i).should("be.visible");
+
+		// Run the WCAG 2.0/2.1 A+AA rule set against the fully-populated page.
+		// Anything serious or critical should block the spec — minor or
+		// moderate issues are logged but don't fail.
+		cy.checkA11y(
+			undefined,
+			{
+				runOnly: {
+					type: "tag",
+					values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+				},
+				includedImpacts: ["serious", "critical"],
+			},
+			(violations) => {
+				cy.task("logA11yViolations", violations);
+			},
+		);
 	});
 
 	it("removes the document viewer after deleting the conversation", () => {
@@ -53,7 +73,7 @@ describe("conversation happy path", () => {
 		cy.uploadDocument();
 		cy.contains("sample.pdf").should("be.visible");
 
-		cy.contains("button", "New conversation").trigger("mouseover");
+		cy.contains("li", "New conversation").trigger("mouseover");
 		cy.get('button[title="Delete conversation"]').click();
 		cy.wait("@deleteConversation");
 

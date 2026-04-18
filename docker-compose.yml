@@ -49,6 +49,15 @@ services:
       - ./frontend/vite.config.ts:/app/vite.config.ts
       - ./frontend/tsconfig.json:/app/tsconfig.json
       - ./frontend/biome.json:/app/biome.json
+      # Bind-mount package.json + lockfile so dep adds via `just
+      # add-dep-frontend` persist to the host — otherwise the next container
+      # recreate loses them.
+      - ./frontend/package.json:/app/package.json
+      - ./frontend/package-lock.json:/app/package-lock.json
+      # Named volume seeded from the image's install layer. Sharing it into
+      # the cypress service (read-only) is what lets specs `import
+      # "cypress-axe"` without reinstalling the package on every run.
+      - frontend_node_modules:/app/node_modules
     depends_on:
       - backend
 
@@ -62,9 +71,14 @@ services:
     volumes:
       - ./frontend/cypress:/e2e/cypress
       - ./frontend/cypress.config.ts:/e2e/cypress.config.ts
+      # Share the frontend container's node_modules so the specs can
+      # `import "cypress-axe"` without a separate install inside this image.
+      # Read-only because cypress never writes to it.
+      - frontend_node_modules:/e2e/node_modules:ro
     depends_on:
       - frontend
     profiles: ["test"]
 
 volumes:
   pgdata:
+  frontend_node_modules:

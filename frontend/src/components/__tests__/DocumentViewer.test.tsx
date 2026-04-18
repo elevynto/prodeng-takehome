@@ -148,6 +148,35 @@ test("jumpToPage prop navigates the viewer to that page and calls onJumpToPageCo
 	expect(onJumpToPageConsumed).toHaveBeenCalledTimes(1);
 });
 
+test("document sidebar wraps each card in a listitem", async () => {
+	renderViewer([makeDoc("d1", "lease-a.pdf"), makeDoc("d2", "lease-b.pdf")]);
+	await screen.findByRole("button", { name: /lease-a\.pdf/i });
+
+	const items = screen.getAllByRole("listitem");
+	expect(items).toHaveLength(2);
+});
+
+test("the resize handle exposes a keyboard-accessible separator", async () => {
+	renderViewer([makeDoc("d1", "lease.pdf")]);
+	await screen.findByRole("button", { name: /lease\.pdf/i });
+
+	const handle = screen.getByRole("separator");
+	expect(handle).toHaveAttribute("aria-orientation", "vertical");
+	expect(handle).toHaveAttribute("tabindex", "0");
+
+	// ArrowLeft grows the panel (matches the drag direction); the min/max
+	// clamp prevents runaway values, and the aria-valuenow attribute reflects
+	// the current width so screen readers can announce it.
+	const initial = Number(handle.getAttribute("aria-valuenow"));
+	fireEvent.keyDown(handle, { key: "ArrowLeft" });
+	const grown = Number(handle.getAttribute("aria-valuenow"));
+	expect(grown).toBeGreaterThan(initial);
+
+	fireEvent.keyDown(handle, { key: "ArrowRight" });
+	const shrunk = Number(handle.getAttribute("aria-valuenow"));
+	expect(shrunk).toBeLessThan(grown);
+});
+
 test("jumpToPage out of range is ignored and does not call onJumpToPageConsumed", async () => {
 	const onJumpToPageConsumed = vi.fn();
 	vi.mocked(api.fetchDocuments).mockResolvedValueOnce([

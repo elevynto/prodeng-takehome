@@ -98,3 +98,13 @@ test("StreamingBubble shows loading dots when content is empty", () => {
 	const dots = container.querySelectorAll(".animate-pulse");
 	expect(dots.length).toBeGreaterThanOrEqual(3);
 });
+
+test("StreamingBubble is a polite live region so screen readers announce the reply", () => {
+	render(<StreamingBubble content="" />);
+	// <output> carries role="status" implicitly; assert on the accessible name
+	// and aria-live so the contract is explicit.
+	const region = screen.getByRole("status", {
+		name: "Assistant is replying",
+	});
+	expect(region).toHaveAttribute("aria-live", "polite");
+});

@@ -75,11 +75,11 @@ export function SourcesPanel({ citations, onJumpToPage }: SourcesPanelProps) {
 							key={`${c.filename ?? ""}-${c.page_number}-${c.reference}`}
 							className="rounded-md border border-neutral-200 bg-white px-3 py-2"
 						>
-							<p className="flex flex-wrap items-baseline gap-x-2 text-[10px] uppercase tracking-wide text-neutral-400">
+							<p className="flex flex-wrap items-baseline gap-x-2 text-[10px] uppercase tracking-wide text-neutral-600">
 								<span>Page {c.page_number}</span>
 								{c.filename && (
 									<span
-										className="truncate normal-case text-neutral-500"
+										className="truncate normal-case text-neutral-600"
 										title={c.filename}
 									>
 										· {c.filename}

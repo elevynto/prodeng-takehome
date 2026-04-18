@@ -72,6 +72,22 @@ test("typing and pressing Enter calls onSend with trimmed value and clears texta
 	expect(textarea).toHaveValue("");
 });
 
+test("sending returns focus to the textarea so the user can keep typing", async () => {
+	const user = userEvent.setup();
+	renderChatInput({
+		onSend: vi.fn(),
+		onUpload: vi.fn(),
+		disabled: false,
+	});
+
+	const textarea = screen.getByRole("textbox");
+	await user.type(textarea, "first");
+
+	// Clicking Send used to drop focus onto the button.
+	await user.click(screen.getByRole("button", { name: "Send message" }));
+	expect(textarea).toHaveFocus();
+});
+
 test("Shift+Enter does not submit", async () => {
 	const onSend = vi.fn();
 	const user = userEvent.setup();

@@ -133,6 +133,34 @@ export function DocumentViewer({
 		[width],
 	);
 
+	// Keyboard parity for the drag-resize handle. Dragging grows the panel
+	// when the mouse moves left (delta = startX - clientX), so the arrow
+	// keys match that: Left grows, Right shrinks.
+	const RESIZE_STEP = 16;
+	const handleResizeKey = useCallback(
+		(e: React.KeyboardEvent<HTMLDivElement>) => {
+			switch (e.key) {
+				case "ArrowLeft":
+					e.preventDefault();
+					setWidth((w) => Math.min(MAX_WIDTH, w + RESIZE_STEP));
+					return;
+				case "ArrowRight":
+					e.preventDefault();
+					setWidth((w) => Math.max(MIN_WIDTH, w - RESIZE_STEP));
+					return;
+				case "Home":
+					e.preventDefault();
+					setWidth(MAX_WIDTH);
+					return;
+				case "End":
+					e.preventDefault();
+					setWidth(MIN_WIDTH);
+					return;
+			}
+		},
+		[],
+	);
+
 	if (documents.length === 0 || activeDocument === null) {
 		return (
 			<div
@@ -158,10 +186,18 @@ export function DocumentViewer({
 		>
 			{/* Resize handle */}
 			<div
-				className={`absolute top-0 left-0 z-10 h-full w-1.5 cursor-col-resize transition-colors hover:bg-neutral-300 ${
+				role="separator"
+				aria-orientation="vertical"
+				aria-label="Resize document viewer — arrow keys adjust width"
+				aria-valuenow={width}
+				aria-valuemin={MIN_WIDTH}
+				aria-valuemax={MAX_WIDTH}
+				tabIndex={0}
+				className={`absolute top-0 left-0 z-10 h-full w-1.5 cursor-col-resize transition-colors hover:bg-neutral-300 focus:outline-none focus-visible:bg-neutral-400 ${
 					dragging ? "bg-neutral-400" : ""
 				}`}
 				onMouseDown={handleMouseDown}
+				onKeyDown={handleResizeKey}
 			/>
 
 			{/* Header */}
@@ -173,7 +209,7 @@ export function DocumentViewer({
 					>
 						{activeDocument.filename}
 					</p>
-					<p className="text-xs text-neutral-400">
+					<p className="text-xs text-neutral-600">
 						{activeDocument.page_count} page
 						{activeDocument.page_count !== 1 ? "s" : ""}
 					</p>
@@ -184,7 +220,7 @@ export function DocumentViewer({
 			<div className="flex flex-1 min-h-0">
 				<div className="flex-1 overflow-y-auto p-4">
 					{pdfError && (
-						<div className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+						<div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
 							{pdfError}
 						</div>
 					)}
@@ -239,57 +275,57 @@ export function DocumentViewer({
 					style={{ width: COLUMN_WIDTH }}
 				>
 					<ScrollArea className="flex-1">
-						<div className="py-2 pl-2 pr-3">
+						<ul className="m-0 list-none py-2 pl-2 pr-3">
 							{documents.map((doc) => (
-								<Tooltip key={doc.id}>
-									<TooltipTrigger asChild>
-										<button
-											type="button"
-											className={`group flex w-full items-center rounded-lg px-3 py-2.5 text-left transition-colors ${
-												activeDocument.id === doc.id
-													? "bg-neutral-100"
-													: "hover:bg-neutral-50"
-											}`}
-											onClick={() => {
-												setActiveDocument(doc.id);
-												onDismissHighlight?.();
-											}}
-											onMouseEnter={() => setHoveredId(doc.id)}
-											onMouseLeave={() => setHoveredId(null)}
-										>
-											<div className="min-w-0 flex-1 overflow-hidden">
-												<p className="truncate text-sm font-medium text-neutral-800">
-													{doc.filename}
-												</p>
-												<p className="mt-0.5 text-xs text-neutral-400">PDF</p>
-											</div>
+								<li
+									key={doc.id}
+									className="relative"
+									onMouseEnter={() => setHoveredId(doc.id)}
+									onMouseLeave={() => setHoveredId(null)}
+								>
+									<Tooltip>
+										<TooltipTrigger asChild>
+											<button
+												type="button"
+												className={`group flex w-full items-center rounded-lg py-2.5 pl-3 pr-10 text-left transition-colors ${
+													activeDocument.id === doc.id
+														? "bg-neutral-100"
+														: "hover:bg-neutral-50"
+												}`}
+												onClick={() => {
+													setActiveDocument(doc.id);
+													onDismissHighlight?.();
+												}}
+											>
+												<div className="min-w-0 flex-1 overflow-hidden">
+													<p className="truncate text-sm font-medium text-neutral-800">
+														{doc.filename}
+													</p>
+													<p className="mt-0.5 text-xs text-neutral-600">PDF</p>
+												</div>
+											</button>
+										</TooltipTrigger>
+										<TooltipContent>{doc.filename}</TooltipContent>
+									</Tooltip>
 
-											<div className="ml-2 w-6 flex-shrink-0">
-												{hoveredId === doc.id && (
-													<Tooltip>
-														<TooltipTrigger asChild>
-															<button
-																type="button"
-																className="rounded p-1 text-neutral-400 hover:bg-neutral-200 hover:text-red-500"
-																onClick={(e) => {
-																	e.stopPropagation();
-																	void removeDocument(doc.id);
-																}}
-																aria-label={`Remove ${doc.filename}`}
-															>
-																<Trash2 className="h-3.5 w-3.5" />
-															</button>
-														</TooltipTrigger>
-														<TooltipContent>Remove file</TooltipContent>
-													</Tooltip>
-												)}
-											</div>
-										</button>
-									</TooltipTrigger>
-									<TooltipContent>{doc.filename}</TooltipContent>
-								</Tooltip>
+									{hoveredId === doc.id && (
+										<Tooltip>
+											<TooltipTrigger asChild>
+												<button
+													type="button"
+													className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-500 hover:bg-neutral-200 hover:text-red-500"
+													onClick={() => void removeDocument(doc.id)}
+													aria-label={`Remove ${doc.filename}`}
+												>
+													<Trash2 className="h-3.5 w-3.5" />
+												</button>
+											</TooltipTrigger>
+											<TooltipContent>Remove file</TooltipContent>
+										</Tooltip>
+									)}
+								</li>
 							))}
-						</div>
+						</ul>
 					</ScrollArea>
 				</div>
 			</div>

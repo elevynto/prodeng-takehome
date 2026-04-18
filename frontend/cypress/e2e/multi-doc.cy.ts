@@ -14,6 +14,7 @@ describe("multi-document flows", () => {
 	it("uploads two PDFs and shows both in the input strip and viewer column", () => {
 		cy.stubBackend();
 		cy.visit("/");
+		cy.injectAxe();
 		cy.createConversation();
 
 		cy.uploadDocument();
@@ -25,6 +26,20 @@ describe("multi-document flows", () => {
 		// Viewer column renders each filename as a button-card.
 		cy.contains("button", "sample.pdf").should("exist");
 		cy.contains("button", "lease-b.pdf").should("exist");
+
+		cy.checkA11y(
+			undefined,
+			{
+				runOnly: {
+					type: "tag",
+					values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+				},
+				includedImpacts: ["serious", "critical"],
+			},
+			(violations) => {
+				cy.task("logA11yViolations", violations);
+			},
+		);
 	});
 
 	it("removing a document via the input strip takes it out of both locations", () => {

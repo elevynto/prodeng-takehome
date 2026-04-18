@@ -26,6 +26,9 @@ export function ChatInput({ onSend, onUpload, disabled }: ChatInputProps) {
 		setValue("");
 		if (textareaRef.current) {
 			textareaRef.current.style.height = "auto";
+			// Return focus so the user can keep typing without another click —
+			// clicking Send was dropping focus onto the button before.
+			textareaRef.current.focus();
 		}
 	}, [value, disabled, onSend]);
 
@@ -121,7 +124,7 @@ export function ChatInput({ onSend, onUpload, disabled }: ChatInputProps) {
 					onKeyDown={handleKeyDown}
 					placeholder="Ask a question about your document..."
 					rows={1}
-					className="max-h-[200px] min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-sm text-neutral-800 placeholder-neutral-400 outline-none"
+					className="max-h-[200px] min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-sm text-neutral-800 placeholder-neutral-500 outline-none"
 					disabled={disabled}
 				/>
 

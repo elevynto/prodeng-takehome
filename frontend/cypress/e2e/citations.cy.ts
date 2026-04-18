@@ -27,6 +27,7 @@ describe("citations", () => {
 	beforeEach(() => {
 		cy.stubBackend();
 		cy.visit("/");
+		cy.injectAxe();
 	});
 
 	it("renders a View-on-page button inside the sources panel when the assistant cites a page", () => {
@@ -74,6 +75,20 @@ describe("citations", () => {
 		cy.get('button[aria-label="View on page 2 in the document viewer"]')
 			.should("be.visible")
 			.click();
+
+		cy.checkA11y(
+			undefined,
+			{
+				runOnly: {
+					type: "tag",
+					values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+				},
+				includedImpacts: ["serious", "critical"],
+			},
+			(violations) => {
+				cy.task("logA11yViolations", violations);
+			},
+		);
 	});
 
 	it("shows the amber verify-independently alert when the response cites nothing", () => {

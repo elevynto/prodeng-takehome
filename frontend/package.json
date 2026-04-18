@@ -24,6 +24,7 @@
     "@radix-ui/react-tooltip": "^1.1.0",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
+    "cypress-axe": "^1.7.0",
     "framer-motion": "^11.0.0",
     "lucide-react": "^0.400.0",
     "pdfjs-dist": "4.8.69",

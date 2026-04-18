@@ -7,7 +7,14 @@ vi.mock("framer-motion", () => {
 	const PassThrough = ({ children }: { children?: React.ReactNode }) => (
 		<>{children}</>
 	);
-	return { motion: { div: PassThrough }, AnimatePresence: PassThrough };
+	const Li = ({
+		children,
+		...props
+	}: React.LiHTMLAttributes<HTMLLIElement>) => <li {...props}>{children}</li>;
+	return {
+		motion: { div: PassThrough, li: Li },
+		AnimatePresence: PassThrough,
+	};
 });
 
 function makeConversation(overrides: Partial<Conversation> = {}): Conversation {
@@ -30,16 +37,16 @@ const defaultProps = {
 	onDelete: vi.fn(),
 };
 
-test("renders the New chat button and calls onCreate when clicked", async () => {
+test("renders the New conversation button with an accessible name and calls onCreate", async () => {
 	const onCreate = vi.fn();
 	const user = userEvent.setup();
 	render(<ChatSidebar {...defaultProps} onCreate={onCreate} />);
 
-	await user.click(screen.getByRole("button", { name: "New chat" }));
+	await user.click(screen.getByRole("button", { name: "New conversation" }));
 	expect(onCreate).toHaveBeenCalledOnce();
 });
 
-test("renders one button per conversation and calls onSelect with its id when clicked", async () => {
+test("renders each conversation as a listitem with a select button", async () => {
 	const onSelect = vi.fn();
 	const user = userEvent.setup();
 	const conv = makeConversation({
@@ -54,11 +61,14 @@ test("renders one button per conversation and calls onSelect with its id when cl
 		/>,
 	);
 
+	const items = screen.getAllByRole("listitem");
+	expect(items).toHaveLength(1);
+
 	await user.click(screen.getByRole("button", { name: /My Lease Agreement/ }));
 	expect(onSelect).toHaveBeenCalledWith("conv-abc");
 });
 
-test("calls onDelete with the conversation id when delete button is clicked", () => {
+test("delete button carries a descriptive aria-label and fires onDelete with the conversation id", () => {
 	const onDelete = vi.fn();
 	const conv = makeConversation({
 		id: "conv-xyz",
@@ -72,11 +82,13 @@ test("calls onDelete with the conversation id when delete button is clicked", ()
 		/>,
 	);
 
-	// fireEvent.mouseEnter reveals the delete button without triggering the
-	// mouseleave that userEvent.click would fire when moving the pointer away.
-	fireEvent.mouseEnter(
-		screen.getByRole("button", { name: /Title Report Review/ }),
+	// Hover state lives on the <li> now, not on the inner select button —
+	// fireEvent.mouseEnter the listitem to reveal the delete button.
+	fireEvent.mouseEnter(screen.getByRole("listitem"));
+	fireEvent.click(
+		screen.getByRole("button", {
+			name: "Delete conversation: Title Report Review",
+		}),
 	);
-	fireEvent.click(screen.getByRole("button", { name: "Delete conversation" }));
 	expect(onDelete).toHaveBeenCalledWith("conv-xyz");
 });

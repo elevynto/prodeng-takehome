@@ -18,7 +18,7 @@ export function DocumentCard({ document, onRemove }: DocumentCardProps) {
 							<span className="truncate text-xs font-medium text-neutral-800">
 								{document.filename}
 							</span>
-							<span className="text-[10px] uppercase tracking-wide text-neutral-400">
+							<span className="text-[10px] uppercase tracking-wide text-neutral-600">
 								PDF
 							</span>
 						</div>

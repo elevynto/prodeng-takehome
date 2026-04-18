@@ -27,8 +27,8 @@ The **Bridge shim** column lists any temporary forward-compat edits needed to ke
 | 19 | Citation tests | Req_3 | | [completed] |
 | 20 | Backend refactor + optimise | Req_4 | | [completed] |
 | 21 | Frontend refactor + optimise | Req_4 | | [completed] |
-| 22 | Accessibility audit + fixes | Req_4 | | [current] |
-| 23 | Full test suite hardening + coverage | Req_4 | | |
+| 22 | Accessibility audit + fixes | Req_4 | | [completed] |
+| 23 | Full test suite hardening + coverage | Req_4 | | [current] |
 
 ---
 

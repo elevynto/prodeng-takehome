@@ -74,8 +74,14 @@ interface StreamingBubbleProps {
 }
 
 export function StreamingBubble({ content }: StreamingBubbleProps) {
+	// `<output>` carries `role="status"` implicitly, which is what we want for
+	// live announcement of the streaming reply.
 	return (
-		<div className="flex gap-3 py-1.5">
+		<output
+			aria-live="polite"
+			aria-label="Assistant is replying"
+			className="flex gap-3 py-1.5"
+		>
 			<div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-neutral-900">
 				<Bot className="h-4 w-4 text-white" />
 			</div>
@@ -99,6 +105,6 @@ export function StreamingBubble({ content }: StreamingBubbleProps) {
 				)}
 				<span className="inline-block h-4 w-0.5 animate-pulse bg-neutral-400" />
 			</div>
-		</div>
+		</output>
 	);
 }
