@@ -61,3 +61,20 @@ async def test_upload_document_page_count(session, tmp_path, monkeypatch):
         doc = await upload_document(session, "conv-pagecount-test", file)
 
     assert doc.page_count == 3
+
+
+async def test_upload_document_persists_row_when_pdf_extraction_fails(
+    session, tmp_path, monkeypatch
+):
+    """A corrupt PDF that PyMuPDF cannot parse must not prevent the document row being saved."""
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    with patch("fitz.open", side_effect=RuntimeError("corrupt pdf")):
+        file = MockUploadFile("broken.pdf", b"%PDF-1.4 corrupt bytes")
+        doc = await upload_document(session, "conv-broken", file)
+
+    assert doc.extracted_text is None
+    assert doc.page_count == 0
+    assert doc.filename == "broken.pdf"
+    # File still written to disk even though extraction failed.
+    assert os.path.exists(doc.file_path)

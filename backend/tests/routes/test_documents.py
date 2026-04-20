@@ -123,6 +123,28 @@ async def test_delete_document_unknown_returns_404(client: AsyncClient) -> None:
     assert resp.status_code == 404
 
 
+async def test_upload_non_pdf_returns_400(
+    client: AsyncClient, tmp_path: Any, monkeypatch: Any
+) -> None:
+    monkeypatch.setattr("takehome.services.document.settings.upload_dir", str(tmp_path))
+
+    conv_resp = await client.post("/api/conversations")
+    conv_id = conv_resp.json()["id"]
+
+    resp = await client.post(
+        f"/api/conversations/{conv_id}/documents",
+        files={"file": ("notes.txt", b"plain text content", "text/plain")},
+    )
+
+    assert resp.status_code == 400
+    assert "PDF" in resp.json()["detail"]
+
+
+async def test_get_document_content_unknown_returns_404(client: AsyncClient) -> None:
+    resp = await client.get("/api/documents/doesnotexist/content")
+    assert resp.status_code == 404
+
+
 async def test_delete_document_removes_row_and_file(
     client: AsyncClient, tmp_path: Any, monkeypatch: Any
 ) -> None:

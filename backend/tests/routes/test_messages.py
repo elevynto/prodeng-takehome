@@ -273,6 +273,23 @@ async def test_send_message_resolves_citation_against_a_second_document(
     assert "renewal option runs for two years" in citations[0]["snippet"]
 
 
+async def test_list_messages_unknown_conversation_returns_404(
+    client: AsyncClient,
+) -> None:
+    resp = await client.get("/api/conversations/doesnotexist/messages")
+    assert resp.status_code == 404
+
+
+async def test_send_message_unknown_conversation_returns_404(
+    client: AsyncClient,
+) -> None:
+    resp = await client.post(
+        "/api/conversations/doesnotexist/messages",
+        json={"content": "hello"},
+    )
+    assert resp.status_code == 404
+
+
 async def test_send_message_emits_structured_error_event_when_llm_raises(
     client: AsyncClient, tmp_path: Any, monkeypatch: Any
 ) -> None:

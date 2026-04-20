@@ -95,6 +95,11 @@ check-frontend:
 fmt-frontend:
     docker compose exec frontend npm run fmt
 
+# Run backend pytest and frontend vitest in one command
+test:
+    docker compose exec backend uv run pytest backend/tests/ -v
+    docker compose exec frontend npm test -- --run
+
 # Run Cypress e2e tests headless
 cy:
     docker compose run --rm cypress

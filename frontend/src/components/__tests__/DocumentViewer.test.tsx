@@ -1,7 +1,7 @@
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { DocumentProvider } from "../../contexts/DocumentContext";
 import * as api from "../../lib/api";
@@ -10,15 +10,31 @@ import { DocumentViewer } from "../DocumentViewer";
 
 // react-pdf pulls in pdfjs which cannot run under jsdom; stub the surface the
 // viewer uses so DOM assertions on the sidebar column are all we exercise.
+const pdfMockState = vi.hoisted(() => ({ simulateError: false }));
+
 vi.mock("react-pdf", () => ({
+	// The callback fires on a deferred macrotask — after both this component's
+	// effects AND the viewer's own "activeDocument?.id" reset effect commit,
+	// so setPdfError isn't overwritten by the reset in the same batch.
 	Document: ({
 		children,
 		onLoadSuccess,
+		onLoadError,
 	}: {
 		children?: ReactNode;
 		onLoadSuccess?: (args: { numPages: number }) => void;
+		onLoadError?: (error: Error) => void;
 	}) => {
-		onLoadSuccess?.({ numPages: 5 });
+		useEffect(() => {
+			const t = setTimeout(() => {
+				if (pdfMockState.simulateError) {
+					onLoadError?.(new Error("corrupt pdf"));
+				} else {
+					onLoadSuccess?.({ numPages: 5 });
+				}
+			}, 0);
+			return () => clearTimeout(t);
+		}, [onLoadSuccess, onLoadError]);
 		return <div data-testid="pdf-doc">{children}</div>;
 	},
 	Page: ({ pageNumber }: { pageNumber: number }) => (
@@ -55,6 +71,7 @@ function renderViewer(
 }
 
 beforeEach(() => {
+	pdfMockState.simulateError = false;
 	vi.spyOn(api, "fetchDocuments").mockResolvedValue([]);
 	vi.spyOn(api, "deleteDocument").mockResolvedValue(undefined);
 });
@@ -175,6 +192,15 @@ test("the resize handle exposes a keyboard-accessible separator", async () => {
 	fireEvent.keyDown(handle, { key: "ArrowRight" });
 	const shrunk = Number(handle.getAttribute("aria-valuenow"));
 	expect(shrunk).toBeLessThan(grown);
+});
+
+test("renders the error banner when the PDF fails to load", async () => {
+	pdfMockState.simulateError = true;
+	renderViewer([makeDoc("d1", "corrupt.pdf")]);
+
+	expect(
+		await screen.findByText(/Failed to load PDF: corrupt pdf/i),
+	).toBeInTheDocument();
 });
 
 test("jumpToPage out of range is ignored and does not call onJumpToPageConsumed", async () => {
