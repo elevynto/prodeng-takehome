@@ -61,3 +61,5 @@ The model's anchor-selection accuracy. In testing, it still occasionally paraphr
 - **Fuzzy fallback.** Conservative near-miss matching (e.g., model adds one extra qualifier word), with a confidence threshold so false positives stay rare.
 - **Image-bearing PDFs.** Extend the extractor past PyMuPDF's plain-text path, which misses scanned or image-based content entirely.
 - **"Verify this passage" action.** A lightweight user-flagged feedback loop that re-runs the anchor resolution on demand, producing a real signal for future evals.
+- **More file format upload options.** Currently you can only upload pdf.
+- **Make responsive.** Currently the app is not built for mobile.
