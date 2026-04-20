@@ -1,3 +1,8 @@
+# My Deliverables
+
+- [Loom video](https://www.loom.com/share/f12452cbccf44444be69110633d5a463)
+- [DECISION.md](./DECISIONS.md)
+
 # Orbital — Product Engineering Take-Home
 
 Welcome! This is a take-home assessment for a Product Engineering role at Orbital.
