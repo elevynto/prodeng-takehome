@@ -278,6 +278,7 @@ async def test_list_messages_unknown_conversation_returns_404(
 ) -> None:
     resp = await client.get("/api/conversations/doesnotexist/messages")
     assert resp.status_code == 404
+    assert resp.json()["detail"] == "Conversation not found"
 
 
 async def test_send_message_unknown_conversation_returns_404(
@@ -288,6 +289,7 @@ async def test_send_message_unknown_conversation_returns_404(
         json={"content": "hello"},
     )
     assert resp.status_code == 404
+    assert resp.json()["detail"] == "Conversation not found"
 
 
 async def test_send_message_emits_structured_error_event_when_llm_raises(

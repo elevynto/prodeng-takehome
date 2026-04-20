@@ -143,6 +143,7 @@ async def test_upload_non_pdf_returns_400(
 async def test_get_document_content_unknown_returns_404(client: AsyncClient) -> None:
     resp = await client.get("/api/documents/doesnotexist/content")
     assert resp.status_code == 404
+    assert resp.json()["detail"] == "Document not found"
 
 
 async def test_delete_document_removes_row_and_file(

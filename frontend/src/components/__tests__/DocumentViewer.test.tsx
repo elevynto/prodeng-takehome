@@ -198,9 +198,8 @@ test("renders the error banner when the PDF fails to load", async () => {
 	pdfMockState.simulateError = true;
 	renderViewer([makeDoc("d1", "corrupt.pdf")]);
 
-	expect(
-		await screen.findByText(/Failed to load PDF: corrupt pdf/i),
-	).toBeInTheDocument();
+	const banner = await screen.findByText(/Failed to load PDF: corrupt pdf/i);
+	expect(banner).toBeVisible();
 });
 
 test("jumpToPage out of range is ignored and does not call onJumpToPageConsumed", async () => {

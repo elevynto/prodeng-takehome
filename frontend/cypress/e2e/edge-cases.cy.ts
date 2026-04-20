@@ -2,6 +2,7 @@ describe("edge cases", () => {
 	beforeEach(() => {
 		cy.stubBackend();
 		cy.visit("/");
+		cy.injectAxe();
 	});
 
 	it("shows a visible error banner when the message send fails", () => {
@@ -22,5 +23,19 @@ describe("edge cases", () => {
 		cy.wait("@sendMessageFail");
 
 		cy.contains(/API error 500/i).should("be.visible");
+
+		cy.checkA11y(
+			undefined,
+			{
+				runOnly: {
+					type: "tag",
+					values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+				},
+				includedImpacts: ["serious", "critical"],
+			},
+			(violations) => {
+				cy.task("logA11yViolations", violations);
+			},
+		);
 	});
 });
