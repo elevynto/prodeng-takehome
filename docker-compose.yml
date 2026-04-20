@@ -23,6 +23,7 @@ services:
       - "${API_PORT:-8000}:8000"
     volumes:
       - ./backend/src:/app/backend/src
+      - ./backend/tests:/app/backend/tests
       - ./alembic:/app/alembic
       - ./uploads:/app/uploads
       - ./pyproject.toml:/app/pyproject.toml
@@ -48,8 +49,36 @@ services:
       - ./frontend/vite.config.ts:/app/vite.config.ts
       - ./frontend/tsconfig.json:/app/tsconfig.json
       - ./frontend/biome.json:/app/biome.json
+      # Bind-mount package.json + lockfile so dep adds via `just
+      # add-dep-frontend` persist to the host — otherwise the next container
+      # recreate loses them.
+      - ./frontend/package.json:/app/package.json
+      - ./frontend/package-lock.json:/app/package-lock.json
+      # Named volume seeded from the image's install layer. Sharing it into
+      # the cypress service (read-only) is what lets specs `import
+      # "cypress-axe"` without reinstalling the package on every run.
+      - frontend_node_modules:/app/node_modules
     depends_on:
       - backend
 
+  cypress:
+    image: cypress/included:14.0.0
+    working_dir: /e2e
+    entrypoint: ["cypress", "run"]
+    environment:
+      CYPRESS_BASE_URL: http://frontend:5173
+      NODE_PATH: /usr/local/lib/node_modules
+    volumes:
+      - ./frontend/cypress:/e2e/cypress
+      - ./frontend/cypress.config.ts:/e2e/cypress.config.ts
+      # Share the frontend container's node_modules so the specs can
+      # `import "cypress-axe"` without a separate install inside this image.
+      # Read-only because cypress never writes to it.
+      - frontend_node_modules:/e2e/node_modules:ro
+    depends_on:
+      - frontend
+    profiles: ["test"]
+
 volumes:
   pgdata:
+  frontend_node_modules:

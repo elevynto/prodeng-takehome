@@ -95,6 +95,19 @@ check-frontend:
 fmt-frontend:
     docker compose exec frontend npm run fmt
 
+# Run backend pytest and frontend vitest in one command
+test:
+    docker compose exec backend uv run pytest backend/tests/ -v
+    docker compose exec frontend npm test -- --run
+
+# Run Cypress e2e tests headless
+cy:
+    docker compose run --rm cypress
+
+# Open Cypress in interactive mode (requires X11 forwarding on host)
+cy-open:
+    docker compose run --rm --entrypoint "cypress open --project /e2e" cypress
+
 # =============================================================================
 # Utilities
 # =============================================================================
@@ -114,3 +127,11 @@ add-dep package:
 # Install a new frontend dependency
 add-dep-frontend package:
     docker compose exec frontend npm install {{package}}
+
+# =============================================================================
+# Spec workflow
+# =============================================================================
+
+# Advance SPEC.md: mark slice N [completed] and promote slice N+1 to [current]
+spec-advance n:
+    python scripts/spec_advance.py {{n}}

@@ -2,6 +2,9 @@ FROM node:20-slim
 
 WORKDIR /app
 
+# Skip Cypress browser binary; e2e runs in the dedicated `cypress/included` service.
+ENV CYPRESS_INSTALL_BINARY=0
+
 # Copy dependency files first (layer caching)
 COPY package.json package-lock.json* ./
 

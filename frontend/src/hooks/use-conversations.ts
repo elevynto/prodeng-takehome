@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import * as api from "../lib/api";
 import type { Conversation } from "../types";
 
+export type UseConversationsReturn = ReturnType<typeof useConversations>;
+
 export function useConversations() {
 	const [conversations, setConversations] = useState<Conversation[]>([]);
 	const [selectedId, setSelectedId] = useState<string | null>(null);

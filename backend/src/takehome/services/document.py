@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import uuid
 
-import fitz  # PyMuPDF
+import fitz  # pyright: ignore[reportMissingTypeStubs]  # PyMuPDF ships no stubs
 import structlog
 from fastapi import UploadFile
 from sqlalchemy import select
@@ -23,13 +23,8 @@ async def upload_document(
     Validates the file is a PDF, saves it to disk, extracts text using PyMuPDF,
     and stores metadata in the database.
 
-    Raises ValueError if the conversation already has a document or the file is not a PDF.
+    Raises ValueError if the file is not a PDF or exceeds the configured size limit.
     """
-    # Check if conversation already has a document
-    existing = await get_document_for_conversation(session, conversation_id)
-    if existing is not None:
-        raise ValueError("Conversation already has a document. Only one document per conversation is allowed.")
-
     # Validate file type
     if file.content_type not in ("application/pdf", "application/x-pdf"):
         filename = file.filename or ""
@@ -63,16 +58,16 @@ async def upload_document(
     extracted_text = ""
     page_count = 0
     try:
-        doc = fitz.open(file_path)
-        page_count = len(doc)
-        pages: list[str] = []
-        for page_num in range(page_count):
-            page = doc[page_num]
-            text = page.get_text()  # type: ignore[union-attr]
-            if text.strip():
-                pages.append(f"--- Page {page_num + 1} ---\n{text}")
-        extracted_text = "\n\n".join(pages)
-        doc.close()
+        with fitz.open(file_path) as doc:
+            page_count = len(doc)
+            pages: list[str] = []
+            for page_num in range(page_count):
+                page = doc[page_num]
+                raw = page.get_text()  # type: ignore[union-attr]  # because pymupdf ships no stubs and pyright can't resolve get_text
+                text = raw if isinstance(raw, str) else ""
+                if text.strip():
+                    pages.append(f"--- Page {page_num + 1} ---\n{text}")
+            extracted_text = "\n\n".join(pages)
     except Exception:
         logger.exception("Failed to extract text from PDF", filename=original_filename)
         extracted_text = ""
@@ -105,10 +100,34 @@ async def get_document(session: AsyncSession, document_id: str) -> Document | No
     return result.scalar_one_or_none()
 
 
-async def get_document_for_conversation(
+async def list_documents_for_conversation(
     session: AsyncSession, conversation_id: str
-) -> Document | None:
-    """Get the document for a conversation, if one exists."""
-    stmt = select(Document).where(Document.conversation_id == conversation_id)
+) -> list[Document]:
+    """List all documents for a conversation, ordered by upload time ascending."""
+    stmt = (
+        select(Document)
+        .where(Document.conversation_id == conversation_id)
+        .order_by(Document.uploaded_at.asc())
+    )
     result = await session.execute(stmt)
-    return result.scalar_one_or_none()
+    return list(result.scalars().all())
+
+
+async def delete_document(session: AsyncSession, document_id: str) -> bool:
+    """Delete a document row and its underlying file. Returns False if unknown."""
+    document = await get_document(session, document_id)
+    if document is None:
+        return False
+
+    file_path = document.file_path
+    await session.delete(document)
+    await session.commit()
+
+    try:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+    except OSError:
+        # Don't fail the delete if the file is missing or locked — the row is gone.
+        logger.exception("Failed to remove document file from disk", path=file_path)
+
+    return True

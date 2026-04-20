@@ -1,0 +1,13 @@
+# Force LF for all text files so the frontend formatter (biome) and the
+# backend formatter (ruff) agree across Windows / macOS / Linux checkouts.
+* text=auto eol=lf
+
+# Binaries — never touch line endings.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

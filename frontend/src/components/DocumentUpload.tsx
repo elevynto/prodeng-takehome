@@ -2,7 +2,7 @@ import { Loader2, Upload } from "lucide-react";
 import { type DragEvent, useCallback, useRef, useState } from "react";
 
 interface DocumentUploadProps {
-	onUpload: (file: File) => void;
+	onUpload: (file: File) => void | Promise<void>;
 	uploading?: boolean;
 }
 
@@ -24,12 +24,14 @@ export function DocumentUpload({
 	}, []);
 
 	const handleDrop = useCallback(
-		(e: DragEvent) => {
+		async (e: DragEvent) => {
 			e.preventDefault();
 			setDragOver(false);
-			const file = e.dataTransfer.files[0];
-			if (file && file.type === "application/pdf") {
-				onUpload(file);
+			const pdfs = Array.from(e.dataTransfer.files).filter(
+				(f) => f.type === "application/pdf",
+			);
+			for (const file of pdfs) {
+				await onUpload(file);
 			}
 		},
 		[onUpload],
@@ -40,10 +42,10 @@ export function DocumentUpload({
 	}, []);
 
 	const handleFileChange = useCallback(
-		(e: React.ChangeEvent<HTMLInputElement>) => {
-			const file = e.target.files?.[0];
-			if (file) {
-				onUpload(file);
+		async (e: React.ChangeEvent<HTMLInputElement>) => {
+			const files = Array.from(e.target.files ?? []);
+			for (const file of files) {
+				await onUpload(file);
 			}
 			if (fileInputRef.current) {
 				fileInputRef.current.value = "";
@@ -69,6 +71,7 @@ export function DocumentUpload({
 				ref={fileInputRef}
 				type="file"
 				accept=".pdf"
+				multiple
 				className="hidden"
 				onChange={handleFileChange}
 			/>

@@ -20,6 +20,7 @@ body {
 /* Scrollbar styling */
 ::-webkit-scrollbar {
 	width: 6px;
+	height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -131,4 +132,18 @@ body {
 .prose th {
 	background-color: #f5f5f5;
 	font-weight: 600;
+}
+
+/*
+ * Citation anchor highlight inside the PDF viewer's text layer.
+ * react-pdf renders the text layer as transparent-text spans positioned
+ * on top of the canvas; a translucent amber background is all that's
+ * needed to make the anchored passage pop while keeping the rendered
+ * PDF text underneath legible.
+ */
+.react-pdf__Page__textContent mark.citation-highlight {
+	background-color: rgba(253, 230, 138, 0.55);
+	color: inherit;
+	border-radius: 2px;
+	padding: 0;
 }
